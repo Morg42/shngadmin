@@ -66,6 +66,7 @@ function isExpandedCombobox(target: EventTarget | null): boolean {
  * content, then footer, then header) applies. A static `[focusOnShow]="false"`
  * disables both, for dialogs that focus on their own.
  */
+// eslint-disable-next-line @angular-eslint/directive-selector -- applies to every p-dialog of an importing component, no opt-in attribute
 @Directive({ selector: 'p-dialog' })
 export class DialogKeysDirective implements OnInit {
   private readonly dialog = inject(Dialog);

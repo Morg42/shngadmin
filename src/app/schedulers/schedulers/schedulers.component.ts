@@ -1,11 +1,4 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  OnInit,
-  computed,
-  inject,
-  signal,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { AppConfigService } from '../../common/services/app-config.service';
 
@@ -18,6 +11,7 @@ import { map, tap } from 'rxjs/operators';
 import { SchedulerInfo } from '../../common/models/scheduler-info';
 import { LogService } from '../../common/services/log.service';
 import { SchedulersApiService } from '../../common/services/schedulers-api.service';
+import { TableSort } from '../../common/utils/table-sort.utils';
 
 @Component({
   selector: 'app-schedulers',
@@ -51,22 +45,15 @@ export class SchedulersComponent implements OnInit {
     { initialValue: [] as SchedulerInfo[] },
   );
 
-  readonly sortField = signal('');
-  readonly sortOrder = signal<1 | -1>(1);
+  /** Click-to-sort state of the table. */
+  readonly sort = new TableSort<SchedulerInfo>();
+  readonly sortField = this.sort.field;
+  readonly sortOrder = this.sort.order;
 
   /** Sorted view - pure computed over a copy, never an in-place mutation. */
   readonly schedulerinfo = computed(() => {
     const list = this.rawSchedulerinfo();
-    const field = this.sortField();
-    if (!field) {
-      return list;
-    }
-    const ord = this.sortOrder();
-    return [...list].sort((a, b) => {
-      const av = String((a as unknown as Record<string, unknown>)[field] ?? '').toLowerCase();
-      const bv = String((b as unknown as Record<string, unknown>)[field] ?? '').toLowerCase();
-      return av < bv ? -ord : av > bv ? ord : 0;
-    });
+    return this.sort.apply(list);
   });
 
   readonly itemSchedulers = computed(() => this.schedulerinfo().filter((s) => s.group === 'item'));
@@ -83,9 +70,8 @@ export class SchedulersComponent implements OnInit {
     this.schedulerinfo().filter((s) => s.group === 'trigger'),
   );
 
-  sortBy(field: string): void {
-    this.sortOrder.set(this.sortField() === field ? (this.sortOrder() === 1 ? -1 : 1) : 1);
-    this.sortField.set(field);
+  sortBy(field: keyof SchedulerInfo & string): void {
+    this.sort.toggle(field);
   }
 
   ngOnInit() {

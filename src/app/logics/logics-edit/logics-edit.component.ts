@@ -30,6 +30,7 @@ import {
   CodeEditorComponent,
 } from '../../common/components/code-editor/code-editor.component';
 import { DynamicFieldComponent } from '../../common/components/dynamic-field/dynamic-field.component';
+import { DialogKeysDirective } from '../../common/directives/dialog-keys.directive';
 import { ConfigParameter, TableColumn } from '../../common/models/interfaces';
 import { LogicsGroupType, LogicsinfoType } from '../../common/models/logics-info';
 import { LogicsWatchItem } from '../../common/models/logics-watch-item';
@@ -70,6 +71,7 @@ import {
     PrimeTemplate,
     DynamicFieldComponent,
     Dialog,
+    DialogKeysDirective,
     TranslatePipe,
   ],
 })

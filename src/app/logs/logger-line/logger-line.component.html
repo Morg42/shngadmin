@@ -150,6 +150,7 @@
       icon="fa fa-times"
       (click)="deleteLoggerAbort()"
       label="{{ 'BUTTON.ABORT' | translate }}"
+      data-dialog-focus
       severity="secondary"
     ></button>
   </ng-template>
@@ -168,7 +169,6 @@
   [maximizable]="false"
   [minY]="100"
   [style]="{ width: '720px', minWidth: '600px', minHeight: '450px' }"
-  (document:keydown.escape)="chooseHandlers_display && (chooseHandlers_display = false)"
 >
   <ng-template pTemplate="header">
     {{ 'LOGGERS.CHOOSE_HANDLERS' | translate: header_param }}
@@ -244,7 +244,7 @@
       [disabled]="!handlersChangeEnabled"
       label="{{ 'BUTTON.CHANGE' | translate }}"
       severity="success"
-      autofocus
+      data-dialog-focus
     ></button>
 
     <button

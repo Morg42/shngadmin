@@ -26,9 +26,11 @@ import { InputText } from 'primeng/inputtext';
 import { ProgressSpinner } from 'primeng/progressspinner';
 import { Subject, merge, of } from 'rxjs';
 import { finalize, map, switchMap, tap } from 'rxjs/operators';
+import { DialogKeysDirective } from '../../common/directives/dialog-keys.directive';
 import { PlugininfoType } from '../../common/models/plugin-info';
 import { LogService } from '../../common/services/log.service';
 import { PluginsApiService } from '../../common/services/plugins-api.service';
+import { TableSort } from '../../common/utils/table-sort.utils';
 
 /** Load/unload/reload lifecycle actions live on the /plugins/config page - this page only ever drives start/stop. */
 type PluginRunStateAction = 'start' | 'stop';
@@ -45,6 +47,7 @@ type PluginRunStateAction = 'start' | 'stop';
     Bind,
     ButtonDirective,
     Dialog,
+    DialogKeysDirective,
     InputText,
     ProgressSpinner,
     TranslateDirective,
@@ -73,48 +76,30 @@ export class PluginsComponent implements OnInit {
   readonly spinner_display = signal(false);
   readonly spinner_header = signal('');
 
-  /** Base plugin list, sorted by pluginname+configname; refetched on every
-   *  refresh$ emission. */
+  /** Plugin list as the server sends it; refetched on every refresh$ emission. */
   private readonly rawPlugininfo = toSignal(
     merge(of(undefined), this.refresh$).pipe(
       tap(() => this.loading.set(true)),
       switchMap(() => this.pluginsDataService.getPluginsInfo()),
-      map((response) => {
-        const list = Array.isArray(response) ? (response as PlugininfoType[]) : [];
-        return [...list].sort((a, b) =>
-          a.pluginname + a.configname.toLowerCase() > b.pluginname + b.configname.toLowerCase()
-            ? 1
-            : b.pluginname + b.configname.toLowerCase() > a.pluginname + a.configname.toLowerCase()
-              ? -1
-              : 0,
-        );
-      }),
+      map((response) => (Array.isArray(response) ? (response as PlugininfoType[]) : [])),
       tap(() => this.loading.set(false)),
     ),
     { initialValue: [] as PlugininfoType[] },
   );
 
-  readonly sortField = signal('');
-  readonly sortOrder = signal<1 | -1>(1);
+  /** Click-to-sort state of the table. */
+  readonly sort = new TableSort<PlugininfoType>('configname');
+  readonly sortField = this.sort.field;
+  readonly sortOrder = this.sort.order;
 
   /** Column-sorted view - pure computed over a copy. */
   readonly plugininfo = computed(() => {
     const list = this.rawPlugininfo();
-    const field = this.sortField();
-    if (!field) {
-      return list;
-    }
-    const ord = this.sortOrder();
-    return [...list].sort((a, b) => {
-      const av = String((a as unknown as Record<string, unknown>)[field] ?? '').toLowerCase();
-      const bv = String((b as unknown as Record<string, unknown>)[field] ?? '').toLowerCase();
-      return av < bv ? -ord : av > bv ? ord : 0;
-    });
+    return this.sort.apply(list);
   });
 
-  sortBy(field: string): void {
-    this.sortOrder.set(this.sortField() === field ? (this.sortOrder() === 1 ? -1 : 1) : 1);
-    this.sortField.set(field);
+  sortBy(field: keyof PlugininfoType & string): void {
+    this.sort.toggle(field);
   }
 
   readonly filterText = signal('');

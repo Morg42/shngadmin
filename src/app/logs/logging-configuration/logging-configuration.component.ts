@@ -17,6 +17,7 @@ import { ButtonDirective } from 'primeng/button';
 import { Dialog } from 'primeng/dialog';
 import { Message } from 'primeng/message';
 import { CodeEditorComponent } from '../../common/components/code-editor/code-editor.component';
+import { DialogKeysDirective } from '../../common/directives/dialog-keys.directive';
 import { FilesApiService, LoggingConfigSaveResult } from '../../common/services/files-api.service';
 import { ServicesApiService } from '../../common/services/services-api.service';
 
@@ -31,6 +32,7 @@ import { ServicesApiService } from '../../common/services/services-api.service';
     CodeEditorComponent,
     FormsModule,
     Dialog,
+    DialogKeysDirective,
     Message,
     PrimeTemplate,
     TranslatePipe,

@@ -22,6 +22,7 @@ import { InputText } from 'primeng/inputtext';
 import { Select } from 'primeng/select';
 import { ToggleSwitch } from 'primeng/toggleswitch';
 import { Tooltip } from 'primeng/tooltip';
+import { DialogKeysDirective } from '../../../common/directives/dialog-keys.directive';
 import { AttributeCatalogService } from '../../../common/services/attribute-catalog.service';
 import { FilesApiService } from '../../../common/services/files-api.service';
 import { ItemsApiService } from '../../../common/services/items-api.service';
@@ -50,6 +51,7 @@ import { computeMissingAncestors } from '../item-tree-path.utils';
     AutoComplete,
     ButtonDirective,
     Dialog,
+    DialogKeysDirective,
     FormsModule,
     InputText,
     Select,

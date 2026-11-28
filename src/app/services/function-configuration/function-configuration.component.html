@@ -113,6 +113,7 @@
 <p-dialog
   header=""
   [(visible)]="newconfig_display"
+  (dialogSubmit)="add_enabled && addFile()"
   [modal]="true"
   blockScroll="true"
   [closable]="false"
@@ -131,12 +132,10 @@
       [(ngModel)]="newFilename"
       type="text"
       (input)="checkInput()"
-      (keydown.enter)="add_enabled && addFile()"
-      (keydown.escape)="newconfig_display = false"
       pInputText
       placeholder=""
       [ngStyle]="{ width: 20 }"
-      autofocus
+      data-dialog-focus
     />
   </div>
   @if (fileExists) {
@@ -154,7 +153,6 @@
       [disabled]="!this.add_enabled"
       label="{{ 'BUTTON.ADD' | translate }}"
       severity="success"
-      autofocus
     ></button>
     <button
       pButton
@@ -170,14 +168,7 @@
 <!--
   -- Confirm dialog vor configuration deletion
   -->
-<p-dialog
-  header=""
-  [(visible)]="error_display"
-  [closable]="false"
-  [modal]="true"
-  blockScroll="true"
-  (document:keydown.escape)="error_display && (error_display = false)"
->
+<p-dialog header="" [(visible)]="error_display" [closable]="false" [modal]="true" blockScroll="true">
   <ng-template pTemplate="header">
     {{ 'FUNCTION_CONFIG.CONFIG_ERROR' | translate }}
   </ng-template>
@@ -225,6 +216,7 @@
       icon="fa fa-times"
       (click)="confirmdelete_display = false"
       label="{{ 'BUTTON.ABORT' | translate }}"
+      data-dialog-focus
       severity="secondary"
     ></button>
   </ng-template>

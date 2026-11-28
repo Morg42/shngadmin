@@ -21,6 +21,7 @@ import { Listbox } from 'primeng/listbox';
 import { PickList } from 'primeng/picklist';
 import { Select } from 'primeng/select';
 import { switchMap } from 'rxjs/operators';
+import { DialogKeysDirective } from '../../common/directives/dialog-keys.directive';
 import { LogicsGroupType, LogicsinfoType } from '../../common/models/logics-info';
 import { LogService } from '../../common/services/log.service';
 import { LogicsApiService } from '../../common/services/logics-api.service';
@@ -39,6 +40,7 @@ import { ServerApiService } from '../../common/services/server-api.service';
     FormsModule,
     InputText,
     Dialog,
+    DialogKeysDirective,
     PrimeTemplate,
     TranslatePipe,
     Select,

@@ -40,6 +40,7 @@ import { Message } from 'primeng/message';
 import { ProgressSpinner } from 'primeng/progressspinner';
 import { Select } from 'primeng/select';
 import { AppComponent } from '../../app.component';
+import { DialogKeysDirective } from '../../common/directives/dialog-keys.directive';
 import { TableColumn } from '../../common/models/interfaces';
 import {
   PluginMetaInfo,
@@ -47,6 +48,7 @@ import {
   PluginSectionConfig,
 } from '../../common/models/plugins-config';
 import { removalState } from '../../common/utils/plugin-state.utils';
+import { TableSort } from '../../common/utils/table-sort.utils';
 import { AddPluginDialogComponent } from './add-plugin-dialog/add-plugin-dialog.component';
 import { PluginParameterDialogComponent } from './plugin-parameter-dialog/plugin-parameter-dialog.component';
 
@@ -85,6 +87,7 @@ type PluginLifecycleAction = 'load' | 'unload' | 'reload';
     NgOptimizedImage,
     FaIconComponent,
     Dialog,
+    DialogKeysDirective,
     PrimeTemplate,
     FormsModule,
     InputText,
@@ -127,30 +130,22 @@ export class PluginConfigComponent implements OnInit {
     this.rawConfiguredplugins().some((p) => p.reloadPending),
   );
 
-  readonly sortField = signal('');
-  readonly sortOrder = signal<1 | -1>(1);
+  /** Click-to-sort state of the table. */
+  readonly sort = new TableSort<ConfiguredPlugin>('confname');
+  readonly sortField = this.sort.field;
+  readonly sortOrder = this.sort.order;
 
   /** Column-sorted view - pure computed over a copy. */
   readonly configuredplugins = computed(() => {
     const list = this.rawConfiguredplugins();
-    const field = this.sortField();
-    if (!field) {
-      return list;
-    }
-    const ord = this.sortOrder();
-    return [...list].sort((a, b) => {
-      const av = String((a as unknown as Record<string, unknown>)[field] ?? '').toLowerCase();
-      const bv = String((b as unknown as Record<string, unknown>)[field] ?? '').toLowerCase();
-      return av < bv ? -ord : av > bv ? ord : 0;
-    });
+    return this.sort.apply(list);
   });
 
   /** Feeds the add-plugin dialog's set-config-name uniqueness check. */
   readonly configuredConfnames = computed(() => this.rawConfiguredplugins().map((p) => p.confname));
 
-  sortBy(field: string): void {
-    this.sortOrder.set(this.sortField() === field ? (this.sortOrder() === 1 ? -1 : 1) : 1);
-    this.sortField.set(field);
+  sortBy(field: keyof ConfiguredPlugin & string): void {
+    this.sort.toggle(field);
   }
 
   readonly filterText = signal('');

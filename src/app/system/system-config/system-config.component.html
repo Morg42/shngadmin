@@ -436,7 +436,13 @@
   -- Password change dialog, showing information about the error, if from validation fails
   -->
 
-<p-dialog header="" [(visible)]="pwd_change_dialog_display" [modal]="true" blockScroll="true">
+<p-dialog
+  header=""
+  [(visible)]="pwd_change_dialog_display"
+  (dialogSubmit)="change_password($event)"
+  [modal]="true"
+  blockScroll="true"
+>
   <ng-template pTemplate="header">
     @if (pwd_hash_old === null) {
       {{ 'SYSTEM.SET_PASSWORD' | translate }}
@@ -464,7 +470,7 @@
           <input
             [(ngModel)]="pwd_old"
             tabindex="1"
-            autofocus
+            data-dialog-focus
             style="width: 250px"
             [type]="pwd_show ? 'text' : 'password'"
             pInputText

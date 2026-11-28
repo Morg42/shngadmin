@@ -15,9 +15,11 @@ import { ButtonDirective } from 'primeng/button';
 import { Dialog } from 'primeng/dialog';
 import { Subject } from 'rxjs';
 import { map, startWith, switchMap, tap } from 'rxjs/operators';
+import { DialogKeysDirective } from '../../common/directives/dialog-keys.directive';
 import { CancelOutcome, ThreadInfo, ThreadTaskDetails } from '../../common/models/thread-info';
 import { LogService } from '../../common/services/log.service';
 import { ThreadsApiService } from '../../common/services/threads-api.service';
+import { TableSort } from '../../common/utils/table-sort.utils';
 
 /** A task run selected for cancellation, pending the user's confirmation. */
 export interface CancelTarget {
@@ -42,7 +44,7 @@ const CANCEL_TOASTS: Record<
   templateUrl: './threads.component.html',
   styleUrls: ['./threads.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, ButtonDirective, Dialog, PrimeTemplate],
+  imports: [TranslatePipe, ButtonDirective, Dialog, DialogKeysDirective, PrimeTemplate],
 })
 export class ThreadsComponent implements OnInit {
   private dataService = inject(ThreadsApiService);
@@ -71,8 +73,10 @@ export class ThreadsComponent implements OnInit {
     { initialValue: [0, []] as [number, ThreadInfo[]] },
   );
 
-  readonly sortField = signal('');
-  readonly sortOrder = signal<1 | -1>(1);
+  /** Click-to-sort state of the table. */
+  readonly sort = new TableSort<ThreadInfo>();
+  readonly sortField = this.sort.field;
+  readonly sortOrder = this.sort.order;
 
   readonly threads_count = computed(() => this.threadsResponse()[0]);
 
@@ -80,16 +84,7 @@ export class ThreadsComponent implements OnInit {
    *  a copy, never an in-place mutation of shared state. */
   readonly threadsList = computed(() => {
     const list = this.threadsResponse()[1];
-    const field = this.sortField();
-    if (!field) {
-      return list;
-    }
-    const ord = this.sortOrder();
-    return [...list].sort((a, b) => {
-      const av = String((a as unknown as Record<string, unknown>)[field] ?? '').toLowerCase();
-      const bv = String((b as unknown as Record<string, unknown>)[field] ?? '').toLowerCase();
-      return av < bv ? -ord : av > bv ? ord : 0;
-    });
+    return this.sort.apply(list);
   });
 
   /** Stack dialog state: the thread whose stack was requested and the loaded details (null = task finished). */
@@ -103,9 +98,8 @@ export class ThreadsComponent implements OnInit {
   /** Task run awaiting the user's confirmation to be cancelled; null while no confirmation is open. */
   readonly cancelTarget = signal<CancelTarget | null>(null);
 
-  sortBy(field: string): void {
-    this.sortOrder.set(this.sortField() === field ? (this.sortOrder() === 1 ? -1 : 1) : 1);
-    this.sortField.set(field);
+  sortBy(field: keyof ThreadInfo & string): void {
+    this.sort.toggle(field);
   }
 
   reload(): void {

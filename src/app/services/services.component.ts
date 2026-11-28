@@ -49,6 +49,7 @@ import { Ripple } from 'primeng/ripple';
 import { Select } from 'primeng/select';
 import { Tab as Tab_1, TabList, TabPanel, TabPanels, Tabs } from 'primeng/tabs';
 import { CodeEditorComponent } from '../common/components/code-editor/code-editor.component';
+import { DialogKeysDirective } from '../common/directives/dialog-keys.directive';
 
 export interface CacheEntryType {
   filename: string;
@@ -79,6 +80,7 @@ export interface CacheEntryType {
     CodeEditorComponent,
     InputText,
     Dialog,
+    DialogKeysDirective,
     PrimeTemplate,
     FileUpload,
     TranslatePipe,

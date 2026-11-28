@@ -46,6 +46,7 @@ import { ToggleSwitch } from 'primeng/toggleswitch';
 import { Tooltip } from 'primeng/tooltip';
 import { Tree } from 'primeng/tree';
 import { take } from 'rxjs/operators';
+import { DialogKeysDirective } from '../../common/directives/dialog-keys.directive';
 import { rebuildOnLangChange } from '../../common/utils/translate.utils';
 import { itemOperationErrorMessage } from './item-operation-error.utils';
 import { findAndExpandNodeByPath } from './item-tree-path.utils';
@@ -68,6 +69,7 @@ type MonitoredItem = [string, Record<string, unknown>];
     TabPanel,
     ButtonDirective,
     Dialog,
+    DialogKeysDirective,
     TranslateDirective,
     Tooltip,
     Tree,

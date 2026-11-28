@@ -4,6 +4,7 @@
 <p-dialog
   header="{{ 'ITEMS.EDIT_ITEM_ATTRIBUTES' | translate }}"
   [(visible)]="visible"
+  (dialogSubmit)="submitEditItem()"
   [modal]="true"
   [style]="{ width: '700px', minWidth: '400px', height: '780px' }"
   [baseZIndex]="10000"

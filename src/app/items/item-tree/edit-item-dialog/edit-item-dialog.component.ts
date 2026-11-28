@@ -19,6 +19,7 @@ import { AutoComplete } from 'primeng/autocomplete';
 import { ButtonDirective } from 'primeng/button';
 import { Dialog } from 'primeng/dialog';
 import { Select } from 'primeng/select';
+import { DialogKeysDirective } from '../../../common/directives/dialog-keys.directive';
 import { ItemDetails } from '../../../common/models/item-details';
 import { AttributeCatalogService } from '../../../common/services/attribute-catalog.service';
 import { ItemsApiService } from '../../../common/services/items-api.service';
@@ -51,6 +52,7 @@ import { itemOperationErrorMessage } from '../item-operation-error.utils';
     AutoComplete,
     ButtonDirective,
     Dialog,
+    DialogKeysDirective,
     FormsModule,
     Select,
     TranslatePipe,

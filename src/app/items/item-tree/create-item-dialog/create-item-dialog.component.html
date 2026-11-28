@@ -7,8 +7,7 @@
   [modal]="true"
   [style]="{ width: '700px', minWidth: '400px', height: '780px' }"
   [baseZIndex]="10000"
-  [focusOnShow]="false"
-  (onShow)="nameInput.focus()"
+  (dialogSubmit)="submitNewItem()"
 >
   <table style="width: 100%; table-layout: fixed">
     <colgroup>
@@ -24,7 +23,7 @@
     <tr>
       <td class="py-1">{{ 'ITEMS.NAME' | translate }}</td>
       <td class="py-1">
-        <input #nameInput type="text" pInputText [(ngModel)]="newItemName" style="width: 100%" />
+        <input type="text" pInputText [(ngModel)]="newItemName" style="width: 100%" data-dialog-focus />
       </td>
     </tr>
     <tr>

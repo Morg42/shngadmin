@@ -38,6 +38,7 @@ import { Ripple } from 'primeng/ripple';
 import { TableModule } from 'primeng/table';
 import { Tab, TabList, TabPanel, TabPanels, Tabs } from 'primeng/tabs';
 import { DynamicFieldComponent } from '../../common/components/dynamic-field/dynamic-field.component';
+import { DialogKeysDirective } from '../../common/directives/dialog-keys.directive';
 
 interface ParameterMeta {
   type: string;
@@ -89,6 +90,7 @@ interface SystemConfig {
     DynamicFieldComponent,
     ButtonDirective,
     Dialog,
+    DialogKeysDirective,
     Message,
     FormsModule,
     InputText,

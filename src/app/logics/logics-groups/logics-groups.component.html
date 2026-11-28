@@ -178,7 +178,9 @@
 
 <p-dialog
   header=""
-  [(visible)]="newgroup_display"
+  [visible]="newgroup_display"
+  (visibleChange)="$event || newGroupAbort()"
+  (dialogSubmit)="add_enabled && addGroup()"
   [modal]="true"
   blockScroll="true"
   [closable]="false"
@@ -193,16 +195,7 @@
   <br />
   <div style="display: flex; align-items: center; gap: 8px">
     {{ 'LOGIC_GROUPS.UNIQUE_NAME' | translate }}
-    <input
-      [(ngModel)]="newGroupname"
-      type="text"
-      (input)="checkInput()"
-      (keydown.enter)="add_enabled && addGroup()"
-      (keydown.escape)="newGroupAbort()"
-      pInputText
-      placeholder=""
-      autofocus
-    />
+    <input [(ngModel)]="newGroupname" type="text" (input)="checkInput()" pInputText placeholder="" data-dialog-focus />
   </div>
   <br />
   <ng-template pTemplate="footer">
@@ -214,7 +207,6 @@
       [disabled]="!this.add_enabled"
       label="{{ 'BUTTON.ADD' | translate }}"
       severity="success"
-      autofocus
     ></button>
     <button
       pButton
@@ -230,14 +222,7 @@
 <!--
   -- Error dialog
   -->
-<p-dialog
-  header=""
-  [(visible)]="error_display"
-  [closable]="false"
-  [modal]="true"
-  blockScroll="true"
-  (document:keydown.escape)="error_display && (error_display = false)"
->
+<p-dialog header="" [(visible)]="error_display" [closable]="false" [modal]="true" blockScroll="true">
   <ng-template pTemplate="header">
     {{ 'ITEM_CONFIG.CONFIG_ERROR' | translate }}
   </ng-template>
@@ -285,6 +270,7 @@
       icon="fa fa-times"
       (click)="confirmdelete_display = false"
       label="{{ 'BUTTON.ABORT' | translate }}"
+      data-dialog-focus
       severity="secondary"
     ></button>
   </ng-template>
@@ -300,7 +286,6 @@
   blockScroll="true"
   [closable]="false"
   [style]="{ minWidth: '480px', minHeight: '260px' }"
-  (document:keydown.escape)="mergeDialog() && mergeDialog.set(false)"
 >
   <ng-template pTemplate="header">
     {{ 'LOGIC_GROUPS.MERGE_DIALOG_TITLE' | translate }}

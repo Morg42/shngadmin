@@ -22,6 +22,7 @@ import { Dialog } from 'primeng/dialog';
 import { Select } from 'primeng/select';
 import { TableModule } from 'primeng/table';
 import { DynamicFieldComponent } from '../../../common/components/dynamic-field/dynamic-field.component';
+import { DialogKeysDirective } from '../../../common/directives/dialog-keys.directive';
 import { ConfigParameter, TableColumn } from '../../../common/models/interfaces';
 import { PluginMetaInfo, PluginSectionConfig } from '../../../common/models/plugins-config';
 import { PluginsApiService } from '../../../common/services/plugins-api.service';
@@ -49,6 +50,7 @@ import {
   imports: [
     ButtonDirective,
     Dialog,
+    DialogKeysDirective,
     DynamicFieldComponent,
     FaIconComponent,
     FormsModule,

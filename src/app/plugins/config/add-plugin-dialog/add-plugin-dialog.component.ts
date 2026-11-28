@@ -22,6 +22,7 @@ import { Dialog } from 'primeng/dialog';
 import { InputText } from 'primeng/inputtext';
 import { ProgressSpinner } from 'primeng/progressspinner';
 import { ToggleSwitch } from 'primeng/toggleswitch';
+import { DialogKeysDirective } from '../../../common/directives/dialog-keys.directive';
 import { PluginsInstalled } from '../../../common/models/plugins-installed';
 import { LogService } from '../../../common/services/log.service';
 import { PluginsApiService } from '../../../common/services/plugins-api.service';
@@ -43,6 +44,7 @@ import { removalState, removalStateLabelKey } from '../../../common/utils/plugin
     AccordionPanel,
     ButtonDirective,
     Dialog,
+    DialogKeysDirective,
     FaIconComponent,
     FormsModule,
     InputText,

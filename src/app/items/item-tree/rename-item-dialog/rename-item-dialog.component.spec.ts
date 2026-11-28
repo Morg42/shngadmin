@@ -127,6 +127,19 @@ describe('RenameItemDialogComponent', () => {
     expect(renamedSpy).toHaveBeenCalledWith('a.newname');
   });
 
+  it('pressing Enter in the new-path input submits the rename', async () => {
+    component.open();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const input = document.querySelector<HTMLInputElement>('.p-dialog input[type="text"]');
+    expect(input).not.toBeNull();
+    component.renameItemNewPathInput = 'a.newname';
+
+    input!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+
+    expect(mockItemsApi.renameItem).toHaveBeenCalledWith('a.old', 'a.newname');
+  });
+
   it('submitRenameItem() is a no-op when the new path is invalid', () => {
     component.open();
     component.renameItemNewPathInput = '1invalid';

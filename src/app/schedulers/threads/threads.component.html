@@ -106,7 +106,7 @@
     @if (stackTaskFinished()) {
       <p>{{ 'THREADS.TASK_FINISHED' | translate }}</p>
     } @else {
-      <pre class="stack-trace">{{ stackText() }}</pre>
+      <pre class="stack-trace" tabindex="-1" data-dialog-focus>{{ stackText() }}</pre>
     }
     <!-- p-dialog picks up pTemplates once at content init, so the template must not sit inside @if -->
     <ng-template pTemplate="footer">
@@ -145,6 +145,7 @@
         type="button"
         severity="secondary"
         label="{{ 'BUTTON.CLOSE' | translate }}"
+        data-dialog-focus
         (click)="abortCancel()"
       ></button>
     </ng-template>

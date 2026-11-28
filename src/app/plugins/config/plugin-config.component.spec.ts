@@ -175,15 +175,28 @@ describe('PluginConfigComponent', () => {
   // sortBy
   // -------------------------------------------------------------------------
 
-  it('sortBy() sorts configuredplugins ascending by the given field', () => {
+  it('is sorted ascending by the first column (confname) by default, not in file order', () => {
     component['rawConfiguredplugins'].set([
-      makePlugin('z_conf', '-z'),
-      makePlugin('a_conf', '-a'),
+      makePlugin('z_conf', '-a'),
+      makePlugin('a_conf', '-z'),
       makePlugin('m_conf', '-m'),
     ]);
-    component.sortBy('confname');
-    const names = component.configuredplugins().map((p) => p.confname.toLowerCase());
-    expect(names).toEqual([...names].sort());
+    expect(component.configuredplugins().map((p) => p.confname)).toEqual([
+      'a_conf',
+      'm_conf',
+      'z_conf',
+    ]);
+    expect(component.sortField()).toBe('confname');
+  });
+
+  it('sortBy() sorts configuredplugins ascending by the given field', () => {
+    component['rawConfiguredplugins'].set([
+      makePlugin('a_conf', '-z'),
+      makePlugin('z_conf', '-a'),
+      makePlugin('m_conf', '-m'),
+    ]);
+    component.sortBy('plugin');
+    expect(component.configuredplugins().map((p) => p.plugin)).toEqual(['-a', '-m', '-z']);
   });
 
   it('sortBy() toggles sort direction on second call with same field', () => {
@@ -192,9 +205,8 @@ describe('PluginConfigComponent', () => {
       makePlugin('z_conf', '-z'),
       makePlugin('m_conf', '-m'),
     ]);
-    component.sortBy('confname');
     const asc = component.configuredplugins().map((p) => p.confname.toLowerCase());
-    component.sortBy('confname'); // descending
+    component.sortBy('confname'); // default column -> descending
     const desc = component.configuredplugins().map((p) => p.confname.toLowerCase());
     expect(desc).toEqual([...asc].reverse());
   });

@@ -35,6 +35,7 @@ import { InputText } from 'primeng/inputtext';
 import { ProgressSpinner } from 'primeng/progressspinner';
 import { Select } from 'primeng/select';
 import { CodeEditorComponent } from '../../common/components/code-editor/code-editor.component';
+import { DialogKeysDirective } from '../../common/directives/dialog-keys.directive';
 
 interface DropDownEntry {
   label: string;
@@ -55,6 +56,7 @@ interface DropDownEntry {
     InputText,
     CodeEditorComponent,
     Dialog,
+    DialogKeysDirective,
     NgStyle,
     ProgressSpinner,
     PrimeTemplate,

@@ -726,12 +726,12 @@
 <p-dialog
   header=""
   [(visible)]="rename_display"
+  (dialogSubmit)="renameEnabled && doRename()"
   [modal]="true"
   blockScroll="true"
   [closable]="false"
   [maximizable]="false"
   [style]="{ width: '480px', minWidth: '480px' }"
-  (document:keydown.escape)="rename_display() && rename_display.set(false)"
 >
   <ng-template pTemplate="header">
     {{ 'LOGIC_EDIT.RENAME' | translate }}
@@ -740,7 +740,7 @@
   <div style="display: flex; flex-direction: column; gap: 16px; padding-top: 8px">
     <label style="display: flex; align-items: center; gap: 8px">
       <span style="min-width: 200px">{{ 'LOGIC_EDIT.RENAME_LOGIC_NAME' | translate }}:</span>
-      <input pInputText type="text" [(ngModel)]="rename_newLogicName" style="flex: 1" autofocus />
+      <input pInputText type="text" [(ngModel)]="rename_newLogicName" style="flex: 1" data-dialog-focus />
     </label>
     <label style="display: flex; align-items: center; gap: 8px">
       <span style="min-width: 200px">{{ 'LOGIC_EDIT.RENAME_FILE_NAME' | translate }}:</span>

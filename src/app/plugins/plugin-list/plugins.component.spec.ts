@@ -77,14 +77,11 @@ describe('PluginsComponent', () => {
     });
   });
 
-  it('should sort plugins by pluginname+configname', () => {
-    // after sort, check first plugin matches alphabetically first entry
-    const sorted = [...fixtureData].sort((a, b) => {
-      const ka = a.pluginname + a.configname.toLowerCase();
-      const kb = b.pluginname + b.configname.toLowerCase();
-      return ka > kb ? 1 : kb > ka ? -1 : 0;
-    });
-    expect(component.plugininfo()[0].configname).toBe(sorted[0].configname);
+  it('is sorted ascending by the first column (configname) by default, marked in its header', () => {
+    const names = component.plugininfo().map((p) => p.configname.toLowerCase());
+    expect(names).toEqual([...names].sort());
+    const header = fixture.nativeElement.querySelector('th.sortable-th') as HTMLElement;
+    expect(header.textContent).toContain('▲');
   });
 
   // -------------------------------------------------------------------------
@@ -136,9 +133,15 @@ describe('PluginsComponent', () => {
   // -------------------------------------------------------------------------
 
   it('sortBy() sorts plugins ascending by the given field', () => {
+    component.sortBy('pluginname');
+    const names = component.plugininfo().map((p) => p.pluginname.toLowerCase());
+    expect(names).toEqual([...names].sort());
+  });
+
+  it('sortBy() on the default column switches it to descending', () => {
     component.sortBy('configname');
     const names = component.plugininfo().map((p) => p.configname.toLowerCase());
-    expect(names).toEqual([...names].sort());
+    expect(names).toEqual([...names].sort().reverse());
   });
 
   it('sortBy() toggles sort direction on second call with same field', () => {

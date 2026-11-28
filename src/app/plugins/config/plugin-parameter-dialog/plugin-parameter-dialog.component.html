@@ -4,14 +4,15 @@
 
 <p-dialog
   header=""
-  [(visible)]="visible"
+  [visible]="visible()"
+  (visibleChange)="$event || abort()"
+  (dialogSubmit)="saveConfig()"
   [modal]="true"
   blockScroll="true"
   [closable]="false"
   [maximizable]="true"
   [minY]="100"
   [style]="{ minWidth: '600px', minHeight: '300px', maxHeight: '98%' }"
-  (document:keydown.escape)="visible() && abort()"
 >
   <ng-template pTemplate="header">
     <span>

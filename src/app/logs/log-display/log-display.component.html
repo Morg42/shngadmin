@@ -184,6 +184,7 @@
   [ngStyle]="{ align: 'center' }"
   [visible]="spinner_display()"
   (visibleChange)="spinner_display.set($event)"
+  [closeOnEscape]="false"
   [modal]="true"
   blockScroll="true"
   [closable]="false"

@@ -4,6 +4,7 @@
 <p-dialog
   header="{{ (isCopy() ? 'BUTTON.COPY' : 'BUTTON.RENAME') | translate }}"
   [(visible)]="visible"
+  (dialogSubmit)="submitRenameItem()"
   [modal]="true"
   [style]="{ width: '750px', minWidth: '450px' }"
   [baseZIndex]="10000"
@@ -162,6 +163,7 @@
       type="button"
       severity="primary"
       label="{{ 'ITEMS.MISSING_PARENTS_CREATE' | translate }}"
+      data-dialog-focus
       (click)="confirmCreateMissingParents()"
     ></button>
   </ng-template>

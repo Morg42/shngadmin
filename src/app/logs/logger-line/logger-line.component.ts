@@ -17,6 +17,7 @@ import { Checkbox } from 'primeng/checkbox';
 import { Dialog } from 'primeng/dialog';
 import { Message } from 'primeng/message';
 import { Select } from 'primeng/select';
+import { DialogKeysDirective } from '../../common/directives/dialog-keys.directive';
 import { LoggerInfo } from '../../common/models/loggers-info';
 import { LogService } from '../../common/services/log.service';
 
@@ -31,6 +32,7 @@ import { LogService } from '../../common/services/log.service';
     FormsModule,
     RouterLink,
     Dialog,
+    DialogKeysDirective,
     PrimeTemplate,
     ButtonDirective,
     Checkbox,

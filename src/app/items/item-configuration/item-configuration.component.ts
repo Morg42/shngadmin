@@ -23,6 +23,7 @@ import { InputText } from 'primeng/inputtext';
 import { Listbox } from 'primeng/listbox';
 import { CodeEditorComponent } from '../../common/components/code-editor/code-editor.component';
 import { FileEditorLayoutComponent } from '../../common/components/file-editor-layout/file-editor-layout.component';
+import { DialogKeysDirective } from '../../common/directives/dialog-keys.directive';
 import { FilesApiService } from '../../common/services/files-api.service';
 import { LogService } from '../../common/services/log.service';
 import { ServicesApiService } from '../../common/services/services-api.service';
@@ -39,6 +40,7 @@ import { ServicesApiService } from '../../common/services/services-api.service';
     FormsModule,
     CodeEditorComponent,
     Dialog,
+    DialogKeysDirective,
     PrimeTemplate,
     InputText,
     NgStyle,

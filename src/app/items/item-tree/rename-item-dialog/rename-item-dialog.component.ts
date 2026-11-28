@@ -20,6 +20,7 @@ import { InputText } from 'primeng/inputtext';
 import { ProgressSpinner } from 'primeng/progressspinner';
 import { ToggleSwitch } from 'primeng/toggleswitch';
 import { Tree, TreeNodeSelectEvent } from 'primeng/tree';
+import { DialogKeysDirective } from '../../../common/directives/dialog-keys.directive';
 import {
   ItemReferenceLeftPointingAtOriginal,
   ItemRelativeReferenceFlagged,
@@ -45,6 +46,7 @@ import { computeMissingAncestors, findAndExpandNodeByPath } from '../item-tree-p
   imports: [
     ButtonDirective,
     Dialog,
+    DialogKeysDirective,
     FormsModule,
     InputText,
     ProgressSpinner,

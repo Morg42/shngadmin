@@ -24,6 +24,7 @@ import { Message } from 'primeng/message';
 import { Ripple } from 'primeng/ripple';
 import { Select } from 'primeng/select';
 import { Tab, TabList, TabPanel, TabPanels, Tabs } from 'primeng/tabs';
+import { DialogKeysDirective } from '../../common/directives/dialog-keys.directive';
 import { LoggersApiResponse, LoggersType } from '../../common/models/loggers-info';
 // LoggersType is used for the loggers field type below
 import { LogService } from '../../common/services/log.service';
@@ -47,6 +48,7 @@ import { LoggerLineComponent } from '../logger-line/logger-line.component';
     ButtonDirective,
     LoggerLineComponent,
     Dialog,
+    DialogKeysDirective,
     PrimeTemplate,
     Select,
     FormsModule,

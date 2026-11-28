@@ -16,6 +16,7 @@ import { MessageService, TreeNode } from 'primeng/api';
 import { ButtonDirective } from 'primeng/button';
 import { Dialog } from 'primeng/dialog';
 import { ToggleSwitch } from 'primeng/toggleswitch';
+import { DialogKeysDirective } from '../../../common/directives/dialog-keys.directive';
 import { ItemDetails } from '../../../common/models/item-details';
 import { ItemReference } from '../../../common/models/item-reference';
 import { ItemsApiService } from '../../../common/services/items-api.service';
@@ -31,7 +32,7 @@ import { itemOperationErrorMessage } from '../item-operation-error.utils';
   selector: 'app-delete-item-dialog',
   templateUrl: './delete-item-dialog.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ButtonDirective, Dialog, FormsModule, ToggleSwitch, TranslatePipe],
+  imports: [ButtonDirective, Dialog, DialogKeysDirective, FormsModule, ToggleSwitch, TranslatePipe],
 })
 export class DeleteItemDialogComponent {
   private readonly destroyRef = inject(DestroyRef);

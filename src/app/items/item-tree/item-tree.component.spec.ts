@@ -4,7 +4,7 @@ import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { MessageService } from 'primeng/api';
+import { MessageService, TreeNode } from 'primeng/api';
 import { Tree } from 'primeng/tree';
 import { of, throwError } from 'rxjs';
 import {
@@ -117,6 +117,84 @@ describe('ItemTreeComponent', () => {
     component.updateValue('a.b', { value: 'x' }, 'str', 'old');
 
     expect(component.showItemAlert).toBe(false);
+  });
+
+  describe('sort mode', () => {
+    /** Server response in load order: top level b/a, below a: x10/X2/x1. */
+    const loadOrderTree = () => [
+      { label: 'b', path: 'b', children: [] },
+      {
+        label: 'a',
+        path: 'a',
+        children: [
+          { label: 'x10', path: 'a.x10', children: [] },
+          { label: 'X2', path: 'a.X2', children: [] },
+          { label: 'x1', path: 'a.x1', children: [] },
+        ],
+      },
+    ];
+    const labels = (nodes: TreeNode[] | undefined) => (nodes ?? []).map((n) => n.label);
+    const tree = () => component.filteredTree() as TreeNode[];
+
+    beforeEach(() => {
+      localStorage.clear();
+      TestBed.inject(ItemsApiService).getItemTree = jest
+        .fn()
+        .mockImplementation(() => of([5, loadOrderTree()]));
+    });
+
+    afterEach(() => localStorage.clear());
+
+    it('shows the load order by default', () => {
+      component.getItemtree();
+
+      expect(component.treeSortMode()).toBe('load');
+      expect(labels(tree())).toEqual(['b', 'a']);
+    });
+
+    it('sorts every level alphabetically after switching, keeping expanded nodes', () => {
+      component.getItemtree();
+      const a = tree()[1];
+      a.expanded = true;
+
+      component.setTreeSortMode('alphabetical');
+
+      expect(labels(tree())).toEqual(['a', 'b']);
+      expect(labels(tree()[0].children)).toEqual(['x1', 'X2', 'x10']);
+      expect(tree()[0]).toBe(a);
+      expect(a.expanded).toBe(true);
+    });
+
+    it('restores the load order when switched back', () => {
+      component.getItemtree();
+      component.setTreeSortMode('alphabetical');
+
+      component.setTreeSortMode('load');
+
+      expect(labels(tree())).toEqual(['b', 'a']);
+      expect(labels(tree()[1].children)).toEqual(['x10', 'X2', 'x1']);
+    });
+
+    it('remembers the mode and applies it to the next tree load', () => {
+      component.setTreeSortMode('alphabetical');
+
+      const next = TestBed.createComponent(ItemTreeComponent);
+      next.detectChanges();
+      next.componentInstance.getItemtree();
+
+      expect(next.componentInstance.treeSortMode()).toBe('alphabetical');
+      expect(labels(next.componentInstance.filteredTree() as TreeNode[])).toEqual(['a', 'b']);
+    });
+
+    it('keeps the alphabetical order in a filtered tree', () => {
+      component.getItemtree();
+      component.setTreeSortMode('alphabetical');
+
+      component.filterNodes('x');
+
+      expect(labels(tree())).toEqual(['a']);
+      expect(labels(tree()[0].children)).toEqual(['x1', 'X2', 'x10']);
+    });
   });
 
   it('getItemtree(selectPath) re-selects the node at that path in the rebuilt tree', () => {

@@ -33,3 +33,8 @@ p-tabs {
   overflow: auto;
   box-sizing: border-box;
 }
+
+/* Room below the last logger row (5 text lines). */
+.loggerList {
+  margin-bottom: 5lh;
+}

@@ -62,6 +62,18 @@ describe('UserPreferencesService (empty storage)', () => {
     expect(service.themePreference).toBe('light');
   });
 
+  it('itemTreeSortMode defaults to load order', () => {
+    expect(service.itemTreeSortMode).toBe('load');
+  });
+
+  it('setItemTreeSortMode persists the mode for the next page load', () => {
+    service.setItemTreeSortMode('alphabetical');
+
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({ providers: [UserPreferencesService] });
+    expect(TestBed.inject(UserPreferencesService).itemTreeSortMode).toBe('alphabetical');
+  });
+
   it('setThemePreference accepts system', () => {
     service.setThemePreference('system');
     expect(service.themePreference).toBe('system');

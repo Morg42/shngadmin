@@ -223,5 +223,34 @@ describe('SharedService', () => {
     it('returns text without markup unchanged', () => {
       expect(service.mdLiteToHtml('plain text')).toBe('plain text');
     });
+
+    it('renders markers at the start and end of the text and before punctuation', () => {
+      expect(service.mdLiteToHtml('**Pin**\nnext')).toBe('<b><mark>Pin</mark></b><br>next');
+      expect(service.mdLiteToHtml('(*note*).')).toBe('(<i><mark>note</mark></i>).');
+      expect(service.mdLiteToHtml('since **v1.3**')).toBe('since <b><mark>v1.3</mark></b>');
+    });
+
+    it('renders markup spanning several words', () => {
+      expect(service.mdLiteToHtml('a *two words* b')).toBe('a <i><mark>two words</mark></i> b');
+    });
+
+    it('keeps asterisks that are no markers, without dangling tags', () => {
+      const wildcard = 'z.B. shng.example:* (Port als *). Ohne Angabe';
+      expect(service.mdLiteToHtml(wildcard)).toBe(wildcard);
+      expect(service.mdLiteToHtml("via '#96*5*' aktiviert")).toBe("via '#96*5*' aktiviert");
+      expect(service.mdLiteToHtml('a * b * c')).toBe('a * b * c');
+    });
+
+    it('needs a non-space character after the opening and before the closing marker', () => {
+      expect(service.mdLiteToHtml('a ** b** c')).toBe('a ** b** c');
+      expect(service.mdLiteToHtml('a **b ** c')).toBe('a **b ** c');
+      expect(service.mdLiteToHtml('a *b * c')).toBe('a *b * c');
+    });
+
+    it('escapes HTML in the text before adding markup', () => {
+      expect(service.mdLiteToHtml('host:<port> & "x" *y*')).toBe(
+        'host:&lt;port&gt; &amp; &quot;x&quot; <i><mark>y</mark></i>',
+      );
+    });
   });
 });

@@ -44,38 +44,36 @@
     <p style="color: var(--shng-orange)">
       {{ 'ITEMS.REFERENCES_FOUND' | translate: { count: deleteItemReferences()!.length } }}
     </p>
-    <div style="overflow-x: auto">
-      <table style="width: 100%; table-layout: fixed">
-        <colgroup>
-          <col style="width: 28%" />
-          <col style="width: 14%" />
-          <col style="width: 38%" />
-          <col style="width: 20%" />
-        </colgroup>
-        <thead>
+    <table class="shng-list-table" style="width: 100%; table-layout: fixed">
+      <colgroup>
+        <col style="width: 28%" />
+        <col style="width: 14%" />
+        <col style="width: 38%" />
+        <col style="width: 20%" />
+      </colgroup>
+      <thead>
+        <tr>
+          <th>{{ 'ITEMS.REFERENCE_ITEM' | translate }}</th>
+          <th>{{ 'ITEMS.ATTRIBUTE' | translate }}</th>
+          <th>{{ 'ITEMS.VALUE' | translate }}</th>
+          <th title="{{ 'ITEMS.REFERENCE_OUTCOME_HINT' | translate }}">
+            {{ 'ITEMS.REFERENCE_OUTCOME' | translate }}
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (ref of deleteItemReferences()!; track ref.item + ref.attribute) {
           <tr>
-            <th>{{ 'ITEMS.REFERENCE_ITEM' | translate }}</th>
-            <th>{{ 'ITEMS.ATTRIBUTE' | translate }}</th>
-            <th>{{ 'ITEMS.VALUE' | translate }}</th>
-            <th title="{{ 'ITEMS.REFERENCE_OUTCOME_HINT' | translate }}">
-              {{ 'ITEMS.REFERENCE_OUTCOME' | translate }}
-            </th>
+            <td class="py-1" style="overflow-wrap: anywhere">{{ ref.item }}</td>
+            <td class="py-1" style="overflow-wrap: anywhere">{{ ref.attribute }}</td>
+            <td class="py-1" style="overflow-wrap: anywhere">{{ ref.value }}</td>
+            <td class="py-1" [style.color]="ref.unambiguous ? 'var(--shng-blue)' : 'var(--shng-orange)'">
+              {{ (ref.unambiguous ? 'ITEMS.REFERENCE_OUTCOME_AUTO' : 'ITEMS.REFERENCE_OUTCOME_MANUAL') | translate }}
+            </td>
           </tr>
-        </thead>
-        <tbody>
-          @for (ref of deleteItemReferences()!; track ref.item + ref.attribute) {
-            <tr>
-              <td class="py-1" style="overflow-wrap: anywhere">{{ ref.item }}</td>
-              <td class="py-1" style="overflow-wrap: anywhere">{{ ref.attribute }}</td>
-              <td class="py-1" style="overflow-wrap: anywhere">{{ ref.value }}</td>
-              <td class="py-1" [style.color]="ref.unambiguous ? 'var(--shng-blue)' : 'var(--shng-orange)'">
-                {{ (ref.unambiguous ? 'ITEMS.REFERENCE_OUTCOME_AUTO' : 'ITEMS.REFERENCE_OUTCOME_MANUAL') | translate }}
-              </td>
-            </tr>
-          }
-        </tbody>
-      </table>
-    </div>
+        }
+      </tbody>
+    </table>
 
     <div style="display: flex; align-items: center; gap: 8px; margin-top: 10px">
       <p-toggleSwitch [(ngModel)]="deleteItemCleanupReferences"></p-toggleSwitch>

@@ -522,7 +522,12 @@
               <strong>{{ 'LOGIC_EDIT.PLUGIN_SPECIFIC' | translate }}</strong>
             </div>
 
-            <p-table [columns]="parameter_cols()" [value]="parameters()" selectionMode="single">
+            <p-table
+              [columns]="parameter_cols()"
+              [value]="parameters()"
+              selectionMode="single"
+              styleClass="shng-outer-sticky-head"
+            >
               <ng-template pTemplate="header" let-columns>
                 <tr>
                   @for (col of columns; track col.field) {
@@ -584,13 +589,15 @@
   <br />
   <table>
     <thead>
-      <th>
-        <u>{{ 'HELP.KEY' | translate }}</u>
-      </th>
-      <th style="width: 20px"></th>
-      <th>
-        <u>{{ 'HELP.DESCRIPTION' | translate }}</u>
-      </th>
+      <tr>
+        <th>
+          <u>{{ 'HELP.KEY' | translate }}</u>
+        </th>
+        <th style="width: 20px"></th>
+        <th>
+          <u>{{ 'HELP.DESCRIPTION' | translate }}</u>
+        </th>
+      </tr>
     </thead>
     <tbody>
       <tr>
@@ -677,13 +684,15 @@
   <strong>Watch Item(s)</strong>: {{ 'HELP.AUTOCOMPLETE' | translate }} <br /><br />
   <table>
     <thead>
-      <th>
-        <u>{{ 'HELP.KEY' | translate }}</u>
-      </th>
-      <th style="width: 20px"></th>
-      <th>
-        <u>{{ 'HELP.DESCRIPTION' | translate }}</u>
-      </th>
+      <tr>
+        <th>
+          <u>{{ 'HELP.KEY' | translate }}</u>
+        </th>
+        <th style="width: 20px"></th>
+        <th>
+          <u>{{ 'HELP.DESCRIPTION' | translate }}</u>
+        </th>
+      </tr>
     </thead>
     <tbody>
       <tr>

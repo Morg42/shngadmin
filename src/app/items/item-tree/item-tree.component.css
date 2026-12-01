@@ -148,17 +148,37 @@
    styles.css) rather than a calc() guessing the tablist's pixel height —
    same reasoning as .items-outer above. Left/right margin matches the
    grid gutter used by tab 0 (now linked to --page-padding, so it's the
-   same value everywhere). Top padding provides a small visual gap below
-   the tab bar; bottom padding is the equivalent gap above the viewport
-   boundary, included in the box via box-sizing so it doesn't push the
-   element past its 100%-height boundary. */
+   same value everywhere). The table's top margin provides a small visual
+   gap below the tab bar; it is not padding, because a sticky header sticks
+   below the scroll container's padding and rows would show above it.
+   Bottom padding is the equivalent gap above the viewport boundary,
+   included in the box via box-sizing so it doesn't push the element past
+   its 100%-height boundary. */
 .monitored-container {
   height: 100%;
   box-sizing: border-box;
   overflow-y: auto;
   overflow-x: auto;
-  padding: 10px 0 var(--page-padding) 0;
+  padding: 0 0 var(--page-padding) 0;
   margin: 0 var(--page-padding);
   border: 1px solid var(--shng-border);
   border-top: 0;
+}
+.monitored-container > table {
+  margin-top: 10px;
+}
+
+/* Sort switch next to the toolbar buttons, styled like the add-plugin dialog's category switch. */
+.tree-sort-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 10px;
+  vertical-align: middle;
+}
+.tree-sort-switch label {
+  margin: 0;
+  font-size: 0.9em;
+  color: var(--text-muted);
+  cursor: pointer;
 }

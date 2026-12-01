@@ -24,11 +24,12 @@ import { MenuItem, PrimeTemplate, TreeNode } from 'primeng/api';
 import { TreeNodeSelectEvent } from 'primeng/tree';
 
 import { ItemDetails } from '../../common/models/item-details';
-import { ItemTree } from '../../common/models/item-tree';
+import { ItemTree, ItemTreeSortMode } from '../../common/models/item-tree';
 import { ItemsApiService } from '../../common/services/items-api.service';
 import { LogService } from '../../common/services/log.service';
 import { SharedService } from '../../common/services/shared.service';
 import { StreamService } from '../../common/services/stream.service';
+import { UserPreferencesService } from '../../common/services/user-preferences.service';
 
 import { NgTemplateOutlet } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -50,6 +51,7 @@ import { DialogKeysDirective } from '../../common/directives/dialog-keys.directi
 import { rebuildOnLangChange } from '../../common/utils/translate.utils';
 import { itemOperationErrorMessage } from './item-operation-error.utils';
 import { findAndExpandNodeByPath } from './item-tree-path.utils';
+import { LoadOrderedTreeNode, markLoadOrder, sortTree } from './item-tree-sort.utils';
 
 type MonitoredItem = [string, Record<string, unknown>];
 
@@ -136,7 +138,8 @@ export class ItemTreeComponent implements OnDestroy, OnInit {
     return this.shared.monitoredItemsList();
   }
 
-  filesTree0!: {}[];
+  /** Item tree as the server sent it, each node stamped with its load position. */
+  filesTree0: LoadOrderedTreeNode[] = [];
   readonly filteredTree = signal<{}[]>([]);
   readonly searchStart_param = signal<object>({});
   readonly treeIsFiltered = signal(false);
@@ -168,6 +171,10 @@ export class ItemTreeComponent implements OnDestroy, OnInit {
   private appConfig = inject(AppConfigService);
   private readonly log = inject(LogService);
   private readonly route = inject(ActivatedRoute);
+  private readonly userPreferences = inject(UserPreferencesService);
+
+  /** Sibling order of the tree view, remembered across page loads. */
+  readonly treeSortMode = signal<ItemTreeSortMode>(this.userPreferences.itemTreeSortMode);
 
   showItemAlert = false;
 
@@ -264,7 +271,7 @@ export class ItemTreeComponent implements OnDestroy, OnInit {
         next: (response) => {
           const [itemcount, tree] = response as [number, ItemTree];
           this.itemcount.set(itemcount);
-          this.filesTree0 = tree as unknown as {}[];
+          this.filesTree0 = markLoadOrder(tree);
           this.filterNodes('');
           this.searchStart_param.set({
             number: String(Number(this.appConfig.itemtreeSearchstart) || 3),
@@ -526,7 +533,7 @@ export class ItemTreeComponent implements OnDestroy, OnInit {
 
   filterNodes(value: string) {
     value = value.toLowerCase();
-    const tree = structuredClone(this.filesTree0);
+    const tree = sortTree(structuredClone(this.filesTree0), this.treeSortMode());
     if (value && value !== '') {
       this.prune(tree as TreeNode[], value);
       this.filteredTree.set(tree);
@@ -536,6 +543,13 @@ export class ItemTreeComponent implements OnDestroy, OnInit {
       this.filteredTree.set(tree);
       this.treeIsFiltered.set(false);
     }
+  }
+
+  /** Switches the sibling order of the shown tree in place (expanded and selected nodes stay) and remembers it. */
+  setTreeSortMode(mode: ItemTreeSortMode) {
+    this.treeSortMode.set(mode);
+    this.userPreferences.setItemTreeSortMode(mode);
+    this.filteredTree.set([...sortTree(this.filteredTree() as LoadOrderedTreeNode[], mode)]);
   }
 
   clearFilter(event: unknown, filter: { value: string }) {

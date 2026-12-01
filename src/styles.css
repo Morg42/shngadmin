@@ -61,6 +61,7 @@ input::-webkit-inner-spin-button {
   --shng-toggle-off: #a9a9a9;
   --shng-cell-alt-bg: #f7f7f7;
   --shng-page-bg: #ffffff; /* page/tree/card surfaces */
+  --shng-heading-tint: rgba(0, 0, 0, 0.06); /* column-header rows, painted over the surface */
   --shng-badge-bg: #dadada; /* e.g. item-tree child-count pill */
   --shng-badge-text: #212529;
 
@@ -362,7 +363,7 @@ a.text-shng:hover {
 .table .shng_heading th {
   font-weight: 600;
   color: var(--text-secondary);
-  background-color: rgba(0, 0, 0, 0.06);
+  background-image: linear-gradient(var(--shng-heading-tint), var(--shng-heading-tint));
   text-align: left;
 }
 
@@ -802,6 +803,48 @@ a.text-shng:hover {
   vertical-align: middle !important;
 }
 
+/* Sticky column headers: the header row stays at the top of the nearest
+   scrolling ancestor, on an opaque background (the surface the table sits
+   on, under the heading tint). Nothing between the table and its scroll
+   container may set overflow, or the header sticks to that element instead.
+   Separate borders: with collapsed borders Chrome paints a strip of the
+   scrolled rows above a sticky header cell, and the header's bottom border
+   would scroll away. Tables whose header must scroll along: shng-static-head. */
+:root {
+  --shng-table-surface: var(--shng-page-bg);
+}
+.p-dialog-content {
+  --shng-table-surface: var(--p-dialog-background, var(--shng-page-bg));
+}
+.p-accordioncontent-content {
+  --shng-table-surface: var(--p-accordion-content-background, var(--shng-page-bg));
+}
+.shng-list-table:not(.shng-static-head) {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.shng-list-table:not(.shng-static-head) > thead > tr > th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background-color: var(--shng-table-surface);
+}
+/* separate borders don't merge the header's bottom border with the first row's top border */
+.table.shng-list-table:not(.shng-static-head) > tbody > tr:first-child > td {
+  border-top-width: 0;
+}
+
+/* p-table whose header sticks to the page's scroll container rather than to
+   an own scroll area (PrimeNG sets overflow: auto inline on the table
+   container and position: sticky inline on the thead). */
+.shng-outer-sticky-head .p-datatable-table-container {
+  overflow: visible !important;
+}
+.shng-outer-sticky-head .p-datatable-thead {
+  top: 0;
+  z-index: 1;
+}
+
 /* Suppress Bootstrap paragraph margin inside compact table cells */
 .shng-list-table td p {
   margin-bottom: 0;
@@ -1025,6 +1068,7 @@ a.text-shng:hover {
   color-scheme: dark;
 
   --shng-page-bg: #1e1e1e;
+  --shng-heading-tint: rgba(255, 255, 255, 0.08);
   --shng-border: #444444;
   --shng-disabled: #5a5a5a;
   --shng-secondary-button: #3a3a3a;
@@ -1055,10 +1099,6 @@ a.text-shng:hover {
 }
 .dark-mode .item-box {
   background-color: rgba(255, 255, 255, 0.03);
-}
-
-.dark-mode .table .shng_heading th {
-  background-color: rgba(255, 255, 255, 0.08);
 }
 
 .dark-mode .p-accordionheader {

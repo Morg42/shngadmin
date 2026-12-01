@@ -1,4 +1,5 @@
 import { Injectable } from '@angular/core';
+import { ItemTreeSortMode } from '../models/item-tree';
 
 export type ThemePreference = 'light' | 'dark' | 'system';
 
@@ -18,6 +19,8 @@ export interface UserPreferences {
    * future default change doesn't look like a user pick either way.
    */
   themePreference?: ThemePreference;
+  /** Sibling order in the item tree view; undefined (never chosen) means 'load'. */
+  itemTreeSortMode?: ItemTreeSortMode;
   /** @deprecated Replaced by themePreference. Only read once, to migrate. */
   darkMode?: boolean;
 }
@@ -76,6 +79,11 @@ export class UserPreferencesService {
     return this.prefs.themePreference;
   }
 
+  /** Sibling order of the item tree view, load order unless the user chose otherwise. */
+  get itemTreeSortMode(): ItemTreeSortMode {
+    return this.prefs.itemTreeSortMode ?? 'load';
+  }
+
   // ----------------------------------------------------------------
   // Writes
   // ----------------------------------------------------------------
@@ -93,6 +101,11 @@ export class UserPreferencesService {
 
   setThemePreference(themePreference: ThemePreference): void {
     this.prefs = { ...this.prefs, themePreference };
+    this.persist();
+  }
+
+  setItemTreeSortMode(itemTreeSortMode: ItemTreeSortMode): void {
+    this.prefs = { ...this.prefs, itemTreeSortMode };
     this.persist();
   }
 

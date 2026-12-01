@@ -309,15 +309,37 @@ export class SharedService {
     return str.split(sep).map((s) => s.trim());
   }
 
-  /** Renders the plugin/parameter description mini-markdown (newlines,
-   *  `**bold**`, `*italic*`) used in both the plugin list and the
-   *  parameter-edit dialog. */
+  /**
+   * Renders the plugin/parameter description mini-markdown (newlines,
+   * `**bold**`, `*italic*`) of the plugin list, the parameter-edit dialog
+   * and the system configuration as HTML.
+   *
+   * The text is HTML-escaped first. Markers only count in pairs: an opening
+   * marker stands at the start of the text or after whitespace or `(` and is
+   * followed by a non-space character; a closing marker follows a non-space
+   * character and stands at the end of the text or before whitespace or
+   * punctuation. Any other asterisk (a wildcard like `host:*`, `#96*5*`) is
+   * kept as text.
+   */
   mdLiteToHtml(text: string): string {
-    return text
-      .replace(/\n/g, '<br>')
-      .replace(/ \*\*/g, ' <b><mark>')
-      .replace(/\*\* /g, '</mark></b> ')
-      .replace(/ \*/g, ' <i><mark>')
-      .replace(/\* /g, '</mark></i> ');
+    return escapeHtml(text)
+      .replace(markdownLiteMarker('\\*\\*'), '<b><mark>$1</mark></b>')
+      .replace(markdownLiteMarker('\\*'), '<i><mark>$1</mark></i>')
+      .replace(/\n/g, '<br>');
   }
+}
+
+/** Escapes the characters that are markup in HTML text and attribute values. */
+function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+/** Regex for a paired mini-markdown marker (escaped regex source) around non-blank content, captured as $1. */
+function markdownLiteMarker(marker: string): RegExp {
+  const content = '([^\\s*](?:[^*]*?[^\\s*])?)';
+  return new RegExp(`(?<=^|[\\s(])${marker}${content}${marker}(?=$|[\\s.,;:!?)])`, 'g');
 }

@@ -84,9 +84,11 @@
                   <col minwidth="400px" />
                 </colgroup>
                 <thead>
-                  <th>{{ 'PLUGIN.PLUGINNAME' | translate }}</th>
-                  <th>{{ 'PLUGIN.MULTI INSTANCE' | translate }}</th>
-                  <th>{{ 'PLUGIN.DESCRIPTION' | translate }}</th>
+                  <tr class="shng_heading">
+                    <th>{{ 'PLUGIN.PLUGINNAME' | translate }}</th>
+                    <th>{{ 'PLUGIN.MULTI INSTANCE' | translate }}</th>
+                    <th>{{ 'PLUGIN.DESCRIPTION' | translate }}</th>
+                  </tr>
                 </thead>
                 @for (iplugin of plugins_installed_list(); track iplugin) {
                   @if (

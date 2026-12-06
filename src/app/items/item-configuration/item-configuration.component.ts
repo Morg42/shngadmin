@@ -21,12 +21,14 @@ import { ButtonDirective } from 'primeng/button';
 import { Dialog } from 'primeng/dialog';
 import { InputText } from 'primeng/inputtext';
 import { Listbox } from 'primeng/listbox';
+import { Toast } from 'primeng/toast';
 import { CodeEditorComponent } from '../../common/components/code-editor/code-editor.component';
 import { FileEditorLayoutComponent } from '../../common/components/file-editor-layout/file-editor-layout.component';
 import { DialogKeysDirective } from '../../common/directives/dialog-keys.directive';
 import { FilesApiService } from '../../common/services/files-api.service';
 import { LogService } from '../../common/services/log.service';
 import { ServicesApiService } from '../../common/services/services-api.service';
+import { ItemSyncDialogComponent } from '../item-sync-dialog/item-sync-dialog.component';
 
 @Component({
   selector: 'app-item-configuration',
@@ -46,6 +48,8 @@ import { ServicesApiService } from '../../common/services/services-api.service';
     NgStyle,
     TranslatePipe,
     FileEditorLayoutComponent,
+    ItemSyncDialogComponent,
+    Toast,
   ],
 })
 export class ItemConfigurationComponent implements OnInit {
@@ -62,6 +66,7 @@ export class ItemConfigurationComponent implements OnInit {
   //  Vars for the YAML syntax checker
   //
   readonly codeEditor = viewChild<CodeEditorComponent>('codeeditor');
+  readonly itemSyncDialog = viewChild(ItemSyncDialogComponent);
 
   readonly filelist = signal<string[]>([]);
   readonly itemFiles = signal<SelectItem[]>([]);
@@ -80,6 +85,9 @@ export class ItemConfigurationComponent implements OnInit {
   newFilename = '';
   add_enabled = false;
   fileExists = false;
+
+  /** Key of the toast that offers the sync after an items file was written. */
+  readonly syncToastKey = 'item-sync';
 
   confirmdelete_display: boolean = false;
   delete_param!: {};
@@ -179,6 +187,7 @@ export class ItemConfigurationComponent implements OnInit {
         next: () => {
           this.myTextareaOrig.set(this.myTextarea());
           this.loadFileList();
+          this.offerItemSync();
         },
         error: (err) => {
           if (err?.status === 409) {
@@ -251,8 +260,32 @@ export class ItemConfigurationComponent implements OnInit {
             .pipe(takeUntilDestroyed(this.destroyRef))
             .subscribe(() => {
               this.myTextareaOrig.set(this.myTextarea());
+              this.offerItemSync();
             });
         }
       });
+  }
+
+  /** Opens the "sync new items from disk" dialog. */
+  openItemSync() {
+    this.itemSyncDialog()?.open();
+  }
+
+  /** Toast action: closes the toast and opens the sync dialog. */
+  openItemSyncFromToast() {
+    this.messageService.clear(this.syncToastKey);
+    this.openItemSync();
+  }
+
+  /** Tells the user that new items in the written file are not active yet and offers the sync;
+   *  nothing is applied without the user's confirmation in the dialog. */
+  private offerItemSync() {
+    this.messageService.add({
+      key: this.syncToastKey,
+      severity: 'info',
+      summary: this.translate.instant('ITEM_CONFIG.SYNC_TOAST_TITLE'),
+      detail: this.translate.instant('ITEM_CONFIG.SYNC_TOAST_DETAIL'),
+      life: 15000,
+    });
   }
 }

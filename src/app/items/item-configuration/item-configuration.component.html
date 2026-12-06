@@ -17,6 +17,15 @@
       (click)="deleteConfig()"
       severity="danger"
     ></button>
+    <button
+      pButton
+      id="btn-item-sync"
+      label="{{ 'ITEMS.SYNC_NEW_ITEMS' | translate }}"
+      type="button"
+      icon="fa fa-sync"
+      (click)="openItemSync()"
+      severity="secondary"
+    ></button>
   </div>
 
   <div slot="buttons-right">
@@ -81,6 +90,26 @@
     <a>{{ 'RESTART FOR CHANGES' | translate }}</a>
   </div>
 </app-file-editor-layout>
+
+<app-item-sync-dialog />
+
+<p-toast [key]="syncToastKey" position="bottom-right">
+  <ng-template #message let-message>
+    <div class="item-sync-toast">
+      <strong>{{ message.summary }}</strong>
+      <div>{{ message.detail }}</div>
+      <button
+        pButton
+        type="button"
+        class="item-sync-toast-action"
+        size="small"
+        icon="fa fa-sync"
+        label="{{ 'ITEMS.SYNC_NEW_ITEMS' | translate }}"
+        (click)="openItemSyncFromToast()"
+      ></button>
+    </div>
+  </ng-template>
+</p-toast>
 
 <!--
   -- Dialog for setting the name of the new item configuration file

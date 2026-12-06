@@ -69,6 +69,11 @@
         />
 
         <!------------------------------------------>
+        <!--   Sync new items from disk dialog   -->
+        <!------------------------------------------>
+        <app-item-sync-dialog #syncItemsDialog (synced)="getItemtree()" />
+
+        <!------------------------------------------>
         <!--   Delete item dialog   -->
         <!------------------------------------------>
         <app-delete-item-dialog
@@ -127,6 +132,16 @@
                   icon="fas fa-folder"
                   label="{{ 'ITEMS.REDUCE ALL' | translate }}"
                   (click)="collapseAll()"
+                ></button>
+                <button
+                  pButton
+                  type="button"
+                  style="margin-right: 5px"
+                  id="btn-sync-items"
+                  severity="secondary"
+                  icon="fas fa-sync"
+                  label="{{ 'ITEMS.SYNC_NEW_ITEMS' | translate }}"
+                  (click)="syncItemsDialog.open()"
                 ></button>
                 <button
                   pButton

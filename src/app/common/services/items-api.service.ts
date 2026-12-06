@@ -1,15 +1,49 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 
-import { of } from 'rxjs';
+import { Observable, of, throwError } from 'rxjs';
 import { catchError, map } from 'rxjs/operators';
 import { ItemAttributeInfo } from '../models/item-attribute-info';
 import { ItemCopyResult } from '../models/item-copy-result';
 import { ItemReference } from '../models/item-reference';
 import { ItemRemoveReferencesResult } from '../models/item-remove-references-result';
 import { ItemRenameResult } from '../models/item-rename-result';
+import {
+  ItemSyncError,
+  ItemSyncErrorKind,
+  ItemSyncFileError,
+  ItemSyncPlan,
+  ItemSyncResult,
+} from '../models/item-sync';
 import { AppConfigService } from './app-config.service';
 import { LogService } from './log.service';
+
+/** Machine-readable `error` codes of the /api/items/sync 409/422 bodies. */
+const ITEM_SYNC_ERROR_CODES: Record<string, ItemSyncErrorKind> = {
+  tree_changed: 'tree_changed',
+  busy: 'busy',
+  parse_errors: 'parse_errors',
+};
+
+/** Reads a string property of an unknown error body, or undefined. */
+function stringField(body: unknown, key: string): string | undefined {
+  if (typeof body !== 'object' || body === null) return undefined;
+  const value = (body as Record<string, unknown>)[key];
+  return typeof value === 'string' ? value : undefined;
+}
+
+/** Classifies a failed /api/items/sync request by the body's `error` code. */
+function toItemSyncError(err: HttpErrorResponse): ItemSyncError {
+  const code = stringField(err.error, 'error') ?? '';
+  const kind = ITEM_SYNC_ERROR_CODES[code] ?? 'other';
+  const message =
+    stringField(err.error, 'message') ?? stringField(err.error, 'error') ?? err.message;
+  const fileErrors =
+    kind === 'parse_errors' && typeof err.error === 'object' && err.error !== null
+      ? ((err.error as { errors?: ItemSyncFileError[] }).errors ?? [])
+      : [];
+  return new ItemSyncError(kind, message, fileErrors);
+}
 
 @Injectable({
   providedIn: 'root',
@@ -188,5 +222,23 @@ export class ItemsApiService {
         return of(null);
       }),
     );
+  }
+
+  /** Compares the item files with the running items; errors in the files are part of the
+   *  plan, not a failure. Failures arrive as ItemSyncError (kind 'other'). */
+  getItemSyncPlan(): Observable<ItemSyncPlan> {
+    const url = this.appConfig.apiUrl + 'items/sync';
+    return this.http
+      .get<ItemSyncPlan>(url)
+      .pipe(catchError((err: HttpErrorResponse) => throwError(() => toItemSyncError(err))));
+  }
+
+  /** Creates the new items of the plan identified by *digest*. Failures arrive as
+   *  ItemSyncError: 'tree_changed' (plan outdated), 'busy', 'parse_errors', 'other'. */
+  applyItemSync(digest: string): Observable<ItemSyncResult> {
+    const url = this.appConfig.apiUrl + 'items/sync';
+    return this.http
+      .post<ItemSyncResult>(url, JSON.stringify({ digest }))
+      .pipe(catchError((err: HttpErrorResponse) => throwError(() => toItemSyncError(err))));
   }
 }

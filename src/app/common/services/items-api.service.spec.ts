@@ -31,11 +31,17 @@
  *     Returns the response; of(null) on HTTP error
  *   - removeReferences(itemPath) — POST /api/items/{itemPath}/remove_references
  *     Sends an empty body; returns the response; errors propagate (no catchError)
+ *   - getItemSyncPlan() — GET /api/items/sync
+ *     Returns the plan; failures arrive as ItemSyncError (kind 'other')
+ *   - applyItemSync(digest) — POST /api/items/sync
+ *     Sends JSON body { digest }; returns the result; 409 tree_changed / 409 busy /
+ *     422 parse_errors (with the file errors) / anything else arrive as ItemSyncError
  */
 import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { createMockAppConfigService } from '../../../testing/test-helpers';
+import { ItemSyncError, ItemSyncPlan, ItemSyncResult } from '../models/item-sync';
 import { AppConfigService } from './app-config.service';
 import { ItemsApiService } from './items-api.service';
 
@@ -505,5 +511,95 @@ describe('ItemsApiService', () => {
       .expectOne('/api/items/home.light.switch/remove_references')
       .flush({ error: 'failed' }, { status: 500, statusText: 'Server Error' });
     expect(error).toBeTruthy();
+  });
+
+  // -------------------------------------------------------------------------
+  // getItemSyncPlan / applyItemSync — /api/items/sync
+  // -------------------------------------------------------------------------
+
+  const syncPlan: ItemSyncPlan = {
+    digest: 'abc123',
+    errors: [],
+    new: [{ path: 'a.b', attributes: [], descendants: ['a.b.c'] }],
+    changed: [{ path: 'x', attributes: [{ name: 'cycle', old: '5', new: '7' }], descendants: [] }],
+    removed: [{ path: 'y', attributes: [], descendants: [] }],
+  };
+
+  it('getItemSyncPlan() sends GET /api/items/sync and returns the plan', () => {
+    let result: ItemSyncPlan | undefined;
+    service.getItemSyncPlan().subscribe((r) => (result = r));
+    const req = http.expectOne('/api/items/sync');
+    expect(req.request.method).toBe('GET');
+    req.flush(syncPlan);
+    expect(result).toEqual(syncPlan);
+  });
+
+  it('getItemSyncPlan() maps a failure to ItemSyncError of kind other', () => {
+    let error: unknown;
+    service.getItemSyncPlan().subscribe({ error: (e) => (error = e) });
+    http
+      .expectOne('/api/items/sync')
+      .flush({ error: 'Internal', status: '500' }, { status: 500, statusText: 'Server Error' });
+    expect(error).toBeInstanceOf(ItemSyncError);
+    expect((error as ItemSyncError).kind).toBe('other');
+  });
+
+  it('applyItemSync() sends POST /api/items/sync with { digest } and returns the result', () => {
+    const syncResult: ItemSyncResult = { created: ['a.b', 'a.b.c'], not_created: [], errors: [] };
+    let result: ItemSyncResult | undefined;
+    service.applyItemSync('abc123').subscribe((r) => (result = r));
+    const req = http.expectOne('/api/items/sync');
+    expect(req.request.method).toBe('POST');
+    expect(JSON.parse(req.request.body as string)).toEqual({ digest: 'abc123' });
+    req.flush(syncResult);
+    expect(result).toEqual(syncResult);
+  });
+
+  function applyFailure(status: number, body: unknown): ItemSyncError {
+    let error: unknown;
+    service.applyItemSync('abc123').subscribe({ error: (e) => (error = e) });
+    http.expectOne('/api/items/sync').flush(body, { status, statusText: 'Error' });
+    expect(error).toBeInstanceOf(ItemSyncError);
+    return error as ItemSyncError;
+  }
+
+  it('applyItemSync() maps 409 tree_changed to kind tree_changed', () => {
+    const error = applyFailure(409, {
+      error: 'tree_changed',
+      status: '409',
+      message: 'files changed',
+      expected: 'abc123',
+      actual: 'def456',
+    });
+    expect(error.kind).toBe('tree_changed');
+    expect(error.message).toBe('files changed');
+  });
+
+  it('applyItemSync() maps 409 busy to kind busy', () => {
+    const error = applyFailure(409, { error: 'busy', status: '409', message: 'still running' });
+    expect(error.kind).toBe('busy');
+  });
+
+  it('applyItemSync() maps 422 parse_errors to kind parse_errors and keeps the file errors', () => {
+    const fileErrors = [{ filename: 'broken.yaml', message: 'bad yaml', path: null }];
+    const error = applyFailure(422, {
+      error: 'parse_errors',
+      status: '422',
+      message: 'errors',
+      errors: fileErrors,
+    });
+    expect(error.kind).toBe('parse_errors');
+    expect(error.fileErrors).toEqual(fileErrors);
+  });
+
+  it('applyItemSync() maps other failures (generic 400 body) to kind other with the error text', () => {
+    const error = applyFailure(400, { error: 'digest missing', status: '400' });
+    expect(error.kind).toBe('other');
+    expect(error.message).toBe('digest missing');
+  });
+
+  it('applyItemSync() maps a non-JSON failure body to kind other', () => {
+    const error = applyFailure(500, '<html>oops</html>');
+    expect(error.kind).toBe('other');
   });
 });

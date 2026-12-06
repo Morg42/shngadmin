@@ -2,6 +2,7 @@ import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { MessageService, TreeNode } from 'primeng/api';
@@ -15,6 +16,7 @@ import {
   translateTestingModule,
 } from '../../../testing/test-helpers';
 import { ItemDetails } from '../../common/models/item-details';
+import { ItemSyncResult } from '../../common/models/item-sync';
 import { AppConfigService } from '../../common/services/app-config.service';
 import { AttributeCatalogService } from '../../common/services/attribute-catalog.service';
 import { AuthService } from '../../common/services/auth.service';
@@ -22,6 +24,7 @@ import { ItemsApiService } from '../../common/services/items-api.service';
 import { PluginsApiService } from '../../common/services/plugins-api.service';
 import { ServerApiService } from '../../common/services/server-api.service';
 import { StreamService } from '../../common/services/stream.service';
+import { ItemSyncDialogComponent } from '../item-sync-dialog/item-sync-dialog.component';
 import { ItemTreeComponent } from './item-tree.component';
 
 describe('ItemTreeComponent', () => {
@@ -317,5 +320,78 @@ describe('ItemTreeComponent', () => {
     it('keeps the value of other types read-only', () => {
       expect(valueEditor('timestamp')).toBeNull();
     });
+  });
+});
+
+describe('ItemTreeComponent sync shortcut', () => {
+  let fixture: ComponentFixture<ItemTreeComponent>;
+  let mockItemsApi: Record<string, jest.Mock>;
+
+  beforeEach(async () => {
+    const mockStream = {
+      ...createMockStreamService(),
+      connect: jest.fn(),
+      disconnect: jest.fn(),
+      getMonitoredItems: jest.fn(),
+    };
+    mockItemsApi = {
+      getItemList: jest.fn().mockReturnValue(of([])),
+      getItemTree: jest.fn().mockReturnValue(of([0, []])),
+      getItemDetails: jest.fn().mockReturnValue(of([{}])),
+      getItemSyncPlan: jest
+        .fn()
+        .mockReturnValue(of({ digest: 'd', errors: [], new: [], changed: [], removed: [] })),
+    };
+
+    await TestBed.configureTestingModule({
+      imports: [ItemTreeComponent, translateTestingModule],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: ServerApiService, useValue: { getServerBasicinfo: () => of({}) } },
+        { provide: AuthService, useValue: createMockAuthService() },
+        { provide: AppConfigService, useValue: createMockAppConfigService() },
+        { provide: ItemsApiService, useValue: mockItemsApi },
+        { provide: PluginsApiService, useValue: {} },
+        { provide: AttributeCatalogService, useValue: createMockAttributeCatalogService() },
+        MessageService,
+      ],
+      schemas: [NO_ERRORS_SCHEMA],
+    })
+      .overrideComponent(ItemTreeComponent, {
+        set: {
+          imports: [TranslatePipe, Tree, ItemSyncDialogComponent],
+          providers: [{ provide: StreamService, useValue: mockStream }],
+          schemas: [NO_ERRORS_SCHEMA],
+        },
+      })
+      .compileComponents();
+
+    fixture = TestBed.createComponent(ItemTreeComponent);
+    fixture.detectChanges();
+  });
+
+  afterEach(() => {
+    fixture.destroy();
+    document.body.innerHTML = '';
+  });
+
+  function syncDialog(): ItemSyncDialogComponent {
+    return fixture.debugElement.query(By.directive(ItemSyncDialogComponent)).componentInstance;
+  }
+
+  it('the toolbar button opens the sync dialog, which loads its plan', () => {
+    const button = fixture.nativeElement.querySelector('#btn-sync-items') as HTMLButtonElement;
+    button.click();
+    expect(syncDialog().visible()).toBe(true);
+    expect(mockItemsApi['getItemSyncPlan']).toHaveBeenCalledTimes(1);
+  });
+
+  it('reloads the item tree when the dialog reports a sync', () => {
+    mockItemsApi['getItemTree'].mockClear();
+    const result: ItemSyncResult = { created: ['a'], not_created: [], errors: [] };
+    syncDialog().synced.emit(result);
+    expect(mockItemsApi['getItemTree']).toHaveBeenCalledTimes(1);
   });
 });

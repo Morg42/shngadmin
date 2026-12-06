@@ -11,6 +11,7 @@ import {
 } from '@angular/core';
 import { AppConfigService } from '../../common/services/app-config.service';
 import { AttributeCatalogService } from '../../common/services/attribute-catalog.service';
+import { ItemSyncDialogComponent } from '../item-sync-dialog/item-sync-dialog.component';
 import { CreateItemDialogComponent } from './create-item-dialog/create-item-dialog.component';
 import { DeleteItemDialogComponent } from './delete-item-dialog/delete-item-dialog.component';
 import { EditItemDialogComponent } from './edit-item-dialog/edit-item-dialog.component';
@@ -86,6 +87,7 @@ type MonitoredItem = [string, Record<string, unknown>];
     EditItemDialogComponent,
     RenameItemDialogComponent,
     DeleteItemDialogComponent,
+    ItemSyncDialogComponent,
     Menu,
   ],
 })

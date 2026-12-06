@@ -1,0 +1,211 @@
+<!------------------------------------------>
+<!--   Sync new items from disk dialog   -->
+<!------------------------------------------>
+<p-dialog
+  header="{{ 'ITEMS.SYNC_NEW_ITEMS' | translate }}"
+  [(visible)]="visible"
+  [modal]="true"
+  [style]="{ width: '950px', minWidth: '500px' }"
+  [baseZIndex]="10000"
+>
+  <p>{{ 'ITEMS.SYNC_HINT' | translate }}</p>
+
+  @if (errorMessage() !== '') {
+    <p class="sync-message" style="color: var(--shng-orange)">{{ errorMessage() }}</p>
+  }
+
+  @if (loading()) {
+    <p class="sync-loading">{{ 'ITEMS.SYNC_LOADING' | translate }}</p>
+  } @else if (result(); as res) {
+    <p class="sync-created">{{ 'ITEMS.SYNC_RESULT_CREATED' | translate: { count: res.created.length } }}</p>
+
+    @if (res.not_created.length > 0) {
+      <p class="sync-not-created" style="color: var(--shng-orange)">
+        {{ 'ITEMS.SYNC_NOT_CREATED' | translate: { count: res.not_created.length } }}
+      </p>
+      <ul class="sync-not-created-list">
+        @for (path of res.not_created; track path) {
+          <li>{{ path }}</li>
+        }
+      </ul>
+    }
+
+    @if (res.errors.length > 0) {
+      <p class="sync-create-errors" style="color: var(--shng-orange)">
+        {{ 'ITEMS.SYNC_CREATE_ERRORS' | translate }}
+      </p>
+      <table class="shng-list-table" style="width: 100%; table-layout: fixed">
+        <colgroup>
+          <col style="width: 35%" />
+          <col style="width: 65%" />
+        </colgroup>
+        <thead>
+          <tr>
+            <th>{{ 'ITEMS.PATH' | translate }}</th>
+            <th>{{ 'ITEMS.SYNC_MESSAGE' | translate }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (error of res.errors; track error.path) {
+            <tr>
+              <td class="py-1" style="overflow-wrap: anywhere">{{ error.path }}</td>
+              <td class="py-1" style="overflow-wrap: anywhere">{{ error.message }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  } @else if (plan(); as p) {
+    @if (hasFileErrors()) {
+      <p class="sync-file-errors" style="color: var(--shng-orange)">
+        {{ 'ITEMS.SYNC_FILE_ERRORS' | translate }}
+      </p>
+      <table class="shng-list-table" style="width: 100%; table-layout: fixed">
+        <colgroup>
+          <col style="width: 22%" />
+          <col style="width: 28%" />
+          <col style="width: 50%" />
+        </colgroup>
+        <thead>
+          <tr>
+            <th>{{ 'ITEMS.SYNC_FILE' | translate }}</th>
+            <th>{{ 'ITEMS.PATH' | translate }}</th>
+            <th>{{ 'ITEMS.SYNC_MESSAGE' | translate }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (error of p.errors; track $index) {
+            <tr>
+              <td class="py-1" style="overflow-wrap: anywhere">{{ error.filename }}</td>
+              <td class="py-1" style="overflow-wrap: anywhere">{{ error.path ?? '' }}</td>
+              <td class="py-1" style="overflow-wrap: anywhere">{{ error.message }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+
+    @if (nothingToDo()) {
+      <p class="sync-nothing">{{ 'ITEMS.SYNC_NOTHING_TO_DO' | translate }}</p>
+    }
+
+    @if (p.new.length > 0) {
+      <h4 class="sync-new-title">{{ 'ITEMS.SYNC_NEW' | translate: { count: p.new.length } }}</h4>
+      <table class="shng-list-table sync-new-table" style="width: 100%">
+        <tbody>
+          @for (change of p.new; track change.path) {
+            <tr>
+              <td class="py-1" style="width: 2em">
+                @if (change.descendants.length > 0) {
+                  <button
+                    type="button"
+                    class="sync-toggle"
+                    [attr.aria-expanded]="expanded().has(change.path)"
+                    (click)="toggleExpanded(change.path)"
+                  >
+                    <i [class]="expanded().has(change.path) ? 'fa fa-chevron-down' : 'fa fa-chevron-right'"></i>
+                  </button>
+                }
+              </td>
+              <td class="py-1" style="overflow-wrap: anywhere">
+                {{ change.path }}
+                @if (change.descendants.length > 0) {
+                  <span class="sync-subitem-count" style="color: var(--shng-blue)">
+                    ({{ 'ITEMS.SYNC_SUBITEMS' | translate: { count: change.descendants.length } }})
+                  </span>
+                }
+                @if (expanded().has(change.path)) {
+                  <ul class="sync-descendants">
+                    @for (descendant of change.descendants; track descendant) {
+                      <li>{{ descendant }}</li>
+                    }
+                  </ul>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    } @else if (!nothingToDo() && !hasFileErrors()) {
+      <p class="sync-no-new">{{ 'ITEMS.SYNC_NO_NEW' | translate }}</p>
+    }
+
+    @if (p.changed.length > 0) {
+      <h4 class="sync-changed-title">{{ 'ITEMS.SYNC_CHANGED' | translate: { count: p.changed.length } }}</h4>
+      <p style="color: var(--shng-orange)">{{ 'ITEMS.SYNC_REQUIRES_RESTART' | translate }}</p>
+      <table class="shng-list-table sync-changed-table" style="width: 100%; table-layout: fixed">
+        <colgroup>
+          <col style="width: 28%" />
+          <col style="width: 16%" />
+          <col style="width: 28%" />
+          <col style="width: 28%" />
+        </colgroup>
+        <thead>
+          <tr>
+            <th>{{ 'ITEMS.PATH' | translate }}</th>
+            <th>{{ 'ITEMS.ATTRIBUTE' | translate }}</th>
+            <th>{{ 'ITEMS.SYNC_RUNNING_VALUE' | translate }}</th>
+            <th>{{ 'ITEMS.SYNC_FILE_VALUE' | translate }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (change of p.changed; track change.path) {
+            @for (delta of change.attributes; track delta.name; let first = $first) {
+              <tr>
+                <td class="py-1" style="overflow-wrap: anywhere">{{ first ? change.path : '' }}</td>
+                <td class="py-1" style="overflow-wrap: anywhere">{{ delta.name }}</td>
+                <td class="py-1" style="overflow-wrap: anywhere">{{ formatValue(delta.old) }}</td>
+                <td class="py-1" style="overflow-wrap: anywhere">{{ formatValue(delta.new) }}</td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    }
+
+    @if (p.removed.length > 0) {
+      <h4 class="sync-removed-title">{{ 'ITEMS.SYNC_REMOVED' | translate: { count: p.removed.length } }}</h4>
+      <p style="color: var(--shng-orange)">{{ 'ITEMS.SYNC_REQUIRES_RESTART' | translate }}</p>
+      <ul class="sync-removed-list">
+        @for (change of p.removed; track change.path) {
+          <li>
+            {{ change.path }}
+            @if (change.descendants.length > 0) {
+              <span style="color: var(--shng-blue)">
+                ({{ 'ITEMS.SYNC_SUBITEMS' | translate: { count: change.descendants.length } }})
+              </span>
+            }
+          </li>
+        }
+      </ul>
+    }
+  }
+
+  <ng-template #footer>
+    <button
+      pButton
+      type="button"
+      severity="secondary"
+      [disabled]="loading() || applying()"
+      label="{{ 'BUTTON.RELOAD' | translate }}"
+      (click)="reload()"
+    ></button>
+    <button
+      pButton
+      type="button"
+      severity="secondary"
+      data-dialog-focus
+      label="{{ 'BUTTON.CLOSE' | translate }}"
+      (click)="visible.set(false)"
+    ></button>
+    <button
+      pButton
+      type="button"
+      id="btn-item-sync-apply"
+      severity="primary"
+      [disabled]="!canApply()"
+      label="{{ 'ITEMS.SYNC_APPLY' | translate }}"
+      (click)="apply()"
+    ></button>
+  </ng-template>
+</p-dialog>

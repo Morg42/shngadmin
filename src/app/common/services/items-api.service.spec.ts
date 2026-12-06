@@ -525,10 +525,10 @@ describe('ItemsApiService', () => {
     removed: [{ path: 'y', attributes: [], descendants: [] }],
   };
 
-  it('getItemSyncPlan() sends GET /api/items/sync and returns the plan', () => {
+  it('getItemSyncPlan() sends GET /api/items/sync/ and returns the plan', () => {
     let result: ItemSyncPlan | undefined;
     service.getItemSyncPlan().subscribe((r) => (result = r));
-    const req = http.expectOne('/api/items/sync');
+    const req = http.expectOne('/api/items/sync/');
     expect(req.request.method).toBe('GET');
     req.flush(syncPlan);
     expect(result).toEqual(syncPlan);
@@ -538,17 +538,17 @@ describe('ItemsApiService', () => {
     let error: unknown;
     service.getItemSyncPlan().subscribe({ error: (e) => (error = e) });
     http
-      .expectOne('/api/items/sync')
+      .expectOne('/api/items/sync/')
       .flush({ error: 'Internal', status: '500' }, { status: 500, statusText: 'Server Error' });
     expect(error).toBeInstanceOf(ItemSyncError);
     expect((error as ItemSyncError).kind).toBe('other');
   });
 
-  it('applyItemSync() sends POST /api/items/sync with { digest } and returns the result', () => {
+  it('applyItemSync() sends POST /api/items/sync/ with { digest } and returns the result', () => {
     const syncResult: ItemSyncResult = { created: ['a.b', 'a.b.c'], not_created: [], errors: [] };
     let result: ItemSyncResult | undefined;
     service.applyItemSync('abc123').subscribe((r) => (result = r));
-    const req = http.expectOne('/api/items/sync');
+    const req = http.expectOne('/api/items/sync/');
     expect(req.request.method).toBe('POST');
     expect(JSON.parse(req.request.body as string)).toEqual({ digest: 'abc123' });
     req.flush(syncResult);
@@ -558,7 +558,7 @@ describe('ItemsApiService', () => {
   function applyFailure(status: number, body: unknown): ItemSyncError {
     let error: unknown;
     service.applyItemSync('abc123').subscribe({ error: (e) => (error = e) });
-    http.expectOne('/api/items/sync').flush(body, { status, statusText: 'Error' });
+    http.expectOne('/api/items/sync/').flush(body, { status, statusText: 'Error' });
     expect(error).toBeInstanceOf(ItemSyncError);
     return error as ItemSyncError;
   }

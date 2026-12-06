@@ -227,18 +227,22 @@ export class ItemsApiService {
   /** Compares the item files with the running items; errors in the files are part of the
    *  plan, not a failure. Failures arrive as ItemSyncError (kind 'other'). */
   getItemSyncPlan(): Observable<ItemSyncPlan> {
-    const url = this.appConfig.apiUrl + 'items/sync';
     return this.http
-      .get<ItemSyncPlan>(url)
+      .get<ItemSyncPlan>(this.itemSyncUrl())
       .pipe(catchError((err: HttpErrorResponse) => throwError(() => toItemSyncError(err))));
   }
 
   /** Creates the new items of the plan identified by *digest*. Failures arrive as
    *  ItemSyncError: 'tree_changed' (plan outdated), 'busy', 'parse_errors', 'other'. */
   applyItemSync(digest: string): Observable<ItemSyncResult> {
-    const url = this.appConfig.apiUrl + 'items/sync';
     return this.http
-      .post<ItemSyncResult>(url, JSON.stringify({ digest }))
+      .post<ItemSyncResult>(this.itemSyncUrl(), JSON.stringify({ digest }))
       .pipe(catchError((err: HttpErrorResponse) => throwError(() => toItemSyncError(err))));
+  }
+
+  /** URL of the item sync controller; without the trailing slash the backend answers 301, which a browser
+   *  follows as GET - a POST would then fetch the plan instead of applying it. */
+  private itemSyncUrl(): string {
+    return this.appConfig.apiUrl + 'items/sync/';
   }
 }

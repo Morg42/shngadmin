@@ -95,7 +95,7 @@
         <tbody>
           @for (change of p.new; track change.path) {
             <tr>
-              <td class="py-1" style="width: 2em">
+              <td class="py-1" style="width: 2em; vertical-align: top">
                 @if (change.descendants.length > 0) {
                   <button
                     type="button"
@@ -107,7 +107,7 @@
                   </button>
                 }
               </td>
-              <td class="py-1" style="overflow-wrap: anywhere">
+              <td class="py-1" style="overflow-wrap: anywhere; vertical-align: top">
                 {{ change.path }}
                 @if (change.descendants.length > 0) {
                   <span class="sync-subitem-count" style="color: var(--shng-blue)">

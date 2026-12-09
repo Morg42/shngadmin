@@ -189,6 +189,22 @@ describe('PluginParameterDialogComponent', () => {
     });
   });
 
+  it('saveConfig() never sends the runtime annotations of the fetched section', () => {
+    fixture.componentRef.setInput('currentConfig', {
+      ...makeCurrentConfig(),
+      _loaded: true,
+      _reload_pending: false,
+      _running: true,
+      _description: { en: 'x' },
+    });
+
+    component.saveConfig();
+
+    const [, payload] = mockPluginsApi.setPluginConfig.mock.calls[0];
+    expect(Object.keys(payload.config).filter((key) => key.startsWith('_'))).toEqual([]);
+    expect(payload.config.plugin_name).toBe('testplugin');
+  });
+
   it('saveConfig() persists a toggled pluginEnabled instead of silently reverting it', () => {
     // Regression test: pluginEnabled is a linkedSignal that also tracks
     // visible() (see its doc comment) - saveConfig() writes visible.set(false)

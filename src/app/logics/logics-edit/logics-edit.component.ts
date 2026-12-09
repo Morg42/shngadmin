@@ -23,6 +23,7 @@ import { Dialog } from 'primeng/dialog';
 import { InputText } from 'primeng/inputtext';
 import { Message } from 'primeng/message';
 import { Ripple } from 'primeng/ripple';
+import { Select } from 'primeng/select';
 import { TableModule } from 'primeng/table';
 import { Tab as Tab_1, TabList, TabPanel, TabPanels, Tabs } from 'primeng/tabs';
 import {
@@ -32,7 +33,13 @@ import {
 import { DynamicFieldComponent } from '../../common/components/dynamic-field/dynamic-field.component';
 import { DialogKeysDirective } from '../../common/directives/dialog-keys.directive';
 import { ConfigParameter, TableColumn } from '../../common/models/interfaces';
-import { LogicsGroupType, LogicsinfoType } from '../../common/models/logics-info';
+import {
+  DEFAULT_LOGIC_OVERLAP_POLICY,
+  LOGIC_OVERLAP_POLICIES,
+  LogicOverlapPolicy,
+  LogicsGroupType,
+  LogicsinfoType,
+} from '../../common/models/logics-info';
 import { LogicsWatchItem } from '../../common/models/logics-watch-item';
 import { FilesApiService } from '../../common/services/files-api.service';
 import { ItemsApiService } from '../../common/services/items-api.service';
@@ -65,6 +72,7 @@ import {
     CodeEditorComponent,
     FormsModule,
     InputText,
+    Select,
     NgStyle,
     Message,
     TableModule,
@@ -105,6 +113,15 @@ export class LogicsEditComponent implements OnInit {
   logicCrontabOrig!: string | string[] | null;
   runtimeWarnOrig: number | null = null;
   runtimeCancelOrig: number | null = null;
+  onOverlapOrig: LogicOverlapPolicy = DEFAULT_LOGIC_OVERLAP_POLICY;
+  private readonly overlapLabelKeys: Record<LogicOverlapPolicy, string> = {
+    parallel: 'LOGIC_EDIT.ON_OVERLAP_PARALLEL',
+    skip: 'LOGIC_EDIT.ON_OVERLAP_SKIP',
+    rerun_last: 'LOGIC_EDIT.ON_OVERLAP_RERUN_LAST',
+  };
+  /** Options of the on_overlap select: policy and the i18n key of its label. */
+  readonly overlapOptions: { value: LogicOverlapPolicy; labelKey: string }[] =
+    LOGIC_OVERLAP_POLICIES.map((value) => ({ value, labelKey: this.overlapLabelKeys[value] }));
   logicWatchitemOrig!: LogicsWatchItem[];
 
   readonly parameters = signal<ConfigParameter[]>([]);
@@ -378,6 +395,7 @@ export class LogicsEditComponent implements OnInit {
 
         logic.runtime_warn = logic.runtime_warn ?? null;
         logic.runtime_cancel = logic.runtime_cancel ?? null;
+        logic.on_overlap = logic.on_overlap ?? DEFAULT_LOGIC_OVERLAP_POLICY;
 
         if (logic.watch_item === undefined) {
           logic.watch_item = [];
@@ -411,6 +429,7 @@ export class LogicsEditComponent implements OnInit {
         this.logicCrontabOrig = logic.crontab ?? null;
         this.runtimeWarnOrig = logic.runtime_warn;
         this.runtimeCancelOrig = logic.runtime_cancel;
+        this.onOverlapOrig = logic.on_overlap;
         this.logicWatchitemOrig = Array.from(logic.watch_item);
       });
 
@@ -453,7 +472,8 @@ export class LogicsEditComponent implements OnInit {
     }
     if (
       (logic.runtime_warn ?? null) !== this.runtimeWarnOrig ||
-      (logic.runtime_cancel ?? null) !== this.runtimeCancelOrig
+      (logic.runtime_cancel ?? null) !== this.runtimeCancelOrig ||
+      (logic.on_overlap ?? DEFAULT_LOGIC_OVERLAP_POLICY) !== this.onOverlapOrig
     ) {
       return true;
     }
@@ -590,6 +610,7 @@ export class LogicsEditComponent implements OnInit {
       crontab: this.logicCrontabOrig,
       runtime_warn: this.runtimeWarnOrig,
       runtime_cancel: this.runtimeCancelOrig,
+      on_overlap: this.onOverlapOrig,
       watch_item: Array.from(this.logicWatchitemOrig),
     }));
     this.logicGroupChips.set(
@@ -652,6 +673,8 @@ export class LogicsEditComponent implements OnInit {
       }
       params[name] = logic[name] ?? null;
     }
+    const onOverlap = logic.on_overlap ?? DEFAULT_LOGIC_OVERLAP_POLICY;
+    params['on_overlap'] = onOverlap === DEFAULT_LOGIC_OVERLAP_POLICY ? null : onOverlap;
     const cycle = !(parseInt(logic.cycle ?? '', 10) > 0) ? null : logic.cycle;
     params['logic_description'] = logic.logic_description;
     params['group'] = this.shared.stringToList(
@@ -703,6 +726,7 @@ export class LogicsEditComponent implements OnInit {
         this.logicCrontabOrig = this.logic().crontab ?? null;
         this.runtimeWarnOrig = this.logic().runtime_warn ?? null;
         this.runtimeCancelOrig = this.logic().runtime_cancel ?? null;
+        this.onOverlapOrig = this.logic().on_overlap ?? DEFAULT_LOGIC_OVERLAP_POLICY;
 
         this.logicChanged.set(this.hasLogicChanged());
 

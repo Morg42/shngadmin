@@ -1,5 +1,18 @@
 import { LogicsWatchItem } from './logics-watch-item';
 
+/** What a trigger does while the same logic is still running (logic.yaml `on_overlap`). */
+export type LogicOverlapPolicy = 'parallel' | 'skip' | 'rerun_last';
+
+/** Allowed `on_overlap` values. */
+export const LOGIC_OVERLAP_POLICIES: readonly LogicOverlapPolicy[] = [
+  'parallel',
+  'skip',
+  'rerun_last',
+];
+
+/** `on_overlap` of a logic that does not set it. */
+export const DEFAULT_LOGIC_OVERLAP_POLICY: LogicOverlapPolicy = 'parallel';
+
 //
 // Datatype for <shng-server>:<port>/api/logics
 //
@@ -10,6 +23,8 @@ export interface LogicsinfoType {
   runtime_warn?: number | null;
   /** Seconds after which a run is cancelled automatically; null/undefined = never. */
   runtime_cancel?: number | null;
+  /** Overlap policy; null/undefined = `DEFAULT_LOGIC_OVERLAP_POLICY`. */
+  on_overlap?: LogicOverlapPolicy | null;
   enabled: boolean;
   filename: string;
   last_run: string;

@@ -350,10 +350,9 @@ export class PluginParameterDialogComponent {
     this.saved.emit({ confname: this.configname(), enabled, instance });
 
     const config = JSON.parse(JSON.stringify(conf));
-    delete config['_meta'];
-    delete config['_description'];
     for (const key in config) {
-      if (config.hasOwnProperty(key) && config[key] === null) {
+      // '_'-prefixed keys are runtime annotations added by GET /api/plugins/config, not parameters.
+      if (config.hasOwnProperty(key) && (key.startsWith('_') || config[key] === null)) {
         delete config[key];
       }
     }

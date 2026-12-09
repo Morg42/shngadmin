@@ -236,6 +236,27 @@ describe('LogicsEditComponent', () => {
       expect(params.runtime_cancel).toBeNull();
     });
 
+    it('saves on_overlap with the other parameters', () => {
+      component.logic.update((l) => ({ ...l, on_overlap: 'rerun_last' }));
+      mockLogicsApi.saveLogicParameters.mockClear();
+
+      component.saveParameters(false);
+
+      expect(mockLogicsApi.saveLogicParameters).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({ on_overlap: 'rerun_last' }),
+      );
+    });
+
+    it('saves on_overlap parallel (the default) as null (unset)', () => {
+      component.logic.update((l) => ({ ...l, on_overlap: 'parallel' }));
+      mockLogicsApi.saveLogicParameters.mockClear();
+
+      component.saveParameters(false);
+
+      expect(mockLogicsApi.saveLogicParameters.mock.calls[0][1].on_overlap).toBeNull();
+    });
+
     it('rejects a negative runtime_warn without saving, shows a sticky error toast', () => {
       component.logic.update((l) => ({ ...l, runtime_warn: -5 }));
       mockLogicsApi.saveLogicParameters.mockClear();
@@ -257,6 +278,24 @@ describe('LogicsEditComponent', () => {
       component.saveParameters(true, onSaved);
 
       expect(onSaved).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('on_overlap', () => {
+    it('parametersChanged() reports an edited on_overlap', () => {
+      component.onOverlapOrig = 'parallel';
+      component.logic.update((l) => ({ ...l, on_overlap: 'skip' }));
+
+      expect(component.parametersChanged()).toBe(true);
+    });
+
+    it('discardChanges() restores the original on_overlap', () => {
+      component.onOverlapOrig = 'skip';
+      component.logic.update((l) => ({ ...l, on_overlap: 'rerun_last' }));
+
+      component.discardChanges();
+
+      expect(component.logic().on_overlap).toBe('skip');
     });
   });
 

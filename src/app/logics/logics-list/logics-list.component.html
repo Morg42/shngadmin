@@ -868,8 +868,8 @@
 >
   <div class="card" style="margin-bottom: 5px">
     <div class="card-body p-1">
-      @for (watch_item of selectedLogicWatchItems; track watch_item.path) {
-        <div class="item-box m-1 p-1">{{ watch_item.path }}</div>
+      @for (watch_item of selectedLogicWatchItems; track watch_item) {
+        <div class="item-box m-1 p-1">{{ watch_item }}</div>
       }
     </div>
   </div>

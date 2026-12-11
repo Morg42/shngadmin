@@ -28,7 +28,6 @@ import { Tab, TabList, TabPanel, TabPanels, Tabs } from 'primeng/tabs';
 import { ToggleSwitch } from 'primeng/toggleswitch';
 import { DialogKeysDirective } from '../../common/directives/dialog-keys.directive';
 import { LogicsGroupType, LogicsinfoType } from '../../common/models/logics-info';
-import { LogicsWatchItem } from '../../common/models/logics-watch-item';
 import { LogicsApiService } from '../../common/services/logics-api.service';
 
 interface LogicsResponse {
@@ -219,7 +218,7 @@ export class LogicsListComponent implements OnInit {
   groupExpanded: number[] = [];
 
   showLogicDetails = false;
-  selectedLogicWatchItems: LogicsWatchItem[] = [];
+  selectedLogicWatchItems: string[] = [];
 
   newlogic_display: boolean = false;
   newlogic_name: string = '';

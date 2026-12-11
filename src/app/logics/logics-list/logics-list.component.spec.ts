@@ -1,6 +1,6 @@
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
-import { NO_ERRORS_SCHEMA } from '@angular/core';
+import { ChangeDetectorRef, NO_ERRORS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, provideRouter } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -335,5 +335,18 @@ describe('LogicsListComponent', () => {
     component.rename_newLogicName = 'mylogic2';
     component.doRename();
     expect(component.rename_display()).toBe(true);
+  });
+
+  // -------------------------------------------------------------------------
+  // Watch items dialog
+  // -------------------------------------------------------------------------
+
+  it('watch items dialog lists the item paths of the clicked logic', () => {
+    const paths = ['env.core.memory', 'env.location.sunrise'];
+    component.selectedLogicWatchItems = paths;
+    fixture.debugElement.injector.get(ChangeDetectorRef).markForCheck();
+    fixture.detectChanges();
+    const boxes: NodeListOf<HTMLElement> = fixture.nativeElement.querySelectorAll('.item-box');
+    expect(Array.from(boxes, (box) => box.textContent?.trim())).toEqual(paths);
   });
 });

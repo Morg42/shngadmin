@@ -1,5 +1,3 @@
-import { LogicsWatchItem } from './logics-watch-item';
-
 /** What a trigger does while the same logic is still running (logic.yaml `on_overlap`). */
 export type LogicOverlapPolicy = 'parallel' | 'skip' | 'rerun_last';
 
@@ -33,12 +31,14 @@ export interface LogicsinfoType {
   name: string;
   logic_description?: string;
   description?: string;
-  watch_item_list?: LogicsWatchItem[];
+  /** Item paths that trigger the logic. */
+  watch_item_list?: string[];
   next_exec: string;
   pathname: string;
   userlogic: boolean;
   visu_acl: string;
-  watch_item: LogicsWatchItem[];
+  /** Item paths that trigger the logic. */
+  watch_item: string[];
 }
 
 export interface LogicsGroupType {

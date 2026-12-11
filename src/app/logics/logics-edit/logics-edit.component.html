@@ -484,7 +484,7 @@
                 </td>
                 <td colspan="3">
                   @if (logic().watch_item !== undefined) {
-                    @for (watch_item of logic().watch_item; track watch_item.path) {
+                    @for (watch_item of logic().watch_item; track watch_item) {
                       <button
                         pButton
                         label="{{ watch_item }}"

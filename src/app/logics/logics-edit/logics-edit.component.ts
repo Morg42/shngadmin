@@ -40,7 +40,6 @@ import {
   LogicsGroupType,
   LogicsinfoType,
 } from '../../common/models/logics-info';
-import { LogicsWatchItem } from '../../common/models/logics-watch-item';
 import { FilesApiService } from '../../common/services/files-api.service';
 import { ItemsApiService } from '../../common/services/items-api.service';
 import { LogService } from '../../common/services/log.service';
@@ -122,7 +121,7 @@ export class LogicsEditComponent implements OnInit {
   /** Options of the on_overlap select: policy and the i18n key of its label. */
   readonly overlapOptions: { value: LogicOverlapPolicy; labelKey: string }[] =
     LOGIC_OVERLAP_POLICIES.map((value) => ({ value, labelKey: this.overlapLabelKeys[value] }));
-  logicWatchitemOrig!: LogicsWatchItem[];
+  logicWatchitemOrig!: string[];
 
   readonly parameters = signal<ConfigParameter[]>([]);
   readonly parameter_cols = signal<TableColumn[]>([]);
@@ -533,7 +532,7 @@ export class LogicsEditComponent implements OnInit {
     };
   }
 
-  removeItem(item: LogicsWatchItem) {
+  removeItem(item: string) {
     const index = this.logic().watch_item.indexOf(item);
     if (index > -1) {
       this.logic.update((l) => ({
@@ -550,7 +549,7 @@ export class LogicsEditComponent implements OnInit {
       if (i === this.myTextareaWatchItems()) {
         // check if item is already in watch item list
         for (const j of this.logic().watch_item) {
-          if (String(j) === this.myTextareaWatchItems()) {
+          if (j === this.myTextareaWatchItems()) {
             return false;
           }
         }
@@ -575,7 +574,7 @@ export class LogicsEditComponent implements OnInit {
         return;
       }
     }
-    const newItem = this.myTextareaWatchItems() as unknown as LogicsWatchItem;
+    const newItem = this.myTextareaWatchItems();
     this.logic.update((l) => ({ ...l, watch_item: [...l.watch_item, newItem] }));
     this.myTextareaWatchItems.set('');
     this.wrongWatchItem.set(false);

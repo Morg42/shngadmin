@@ -150,6 +150,64 @@ describe('AttributeValueInputComponent', () => {
     expect(emitted).toEqual(['b']);
   });
 
+  it('shows a non-scalar list entry as JSON and emits it back as the original structure', () => {
+    fixture.componentRef.setInput('value', [
+      'matter.switch',
+      { a: 1 },
+      ['x'],
+      'matter.link_quality',
+    ]);
+    expect(component.listRows()).toEqual([
+      'matter.switch',
+      '{"a":1}',
+      '["x"]',
+      'matter.link_quality',
+    ]);
+
+    let emitted: unknown;
+    component.valueChange.subscribe((v) => (emitted = v));
+    component.updateListRow(0, 'matter.other');
+    expect(emitted).toEqual(['matter.other', { a: 1 }, ['x'], 'matter.link_quality']);
+  });
+
+  it('never emits the string "[object Object]" for a list entry', () => {
+    fixture.componentRef.setInput('value', [{ a: 1 }]);
+    let emitted: unknown;
+    component.valueChange.subscribe((v) => (emitted = v));
+    component.addListRow();
+    expect(JSON.stringify(emitted)).not.toContain('object Object');
+  });
+
+  it('keeps number/bool/null list entries typed when another row is edited', () => {
+    fixture.componentRef.setInput('value', ['a', 5, 1.5, true, false, null]);
+    let emitted: unknown;
+    component.valueChange.subscribe((v) => (emitted = v));
+    component.updateListRow(0, 'b');
+    expect(emitted).toEqual(['b', 5, 1.5, true, false, null]);
+  });
+
+  it('coerces text typed into a list(num)/list(int)/list(bool) row to the subtype', () => {
+    fixture.componentRef.setInput('type', 'list(num)');
+    fixture.componentRef.setInput('value', []);
+    let emitted: unknown;
+    component.valueChange.subscribe((v) => (emitted = v));
+    component.addListRow();
+    component.updateListRow(0, '2.5');
+    expect(emitted).toEqual([2.5]);
+    component.updateListRow(0, 'abc');
+    expect(emitted).toEqual(['abc']);
+  });
+
+  it('leaves text in a plain list as a string', () => {
+    fixture.componentRef.setInput('type', 'list');
+    fixture.componentRef.setInput('value', []);
+    let emitted: unknown;
+    component.valueChange.subscribe((v) => (emitted = v));
+    component.addListRow();
+    component.updateListRow(0, '5');
+    expect(emitted).toEqual(['5']);
+  });
+
   // ---------------------------------------------------------------------
   // dict editor
   // ---------------------------------------------------------------------
@@ -160,6 +218,27 @@ describe('AttributeValueInputComponent', () => {
       { key: 'a', value: '1' },
       { key: 'b', value: 'x' },
     ]);
+  });
+
+  it('shows a non-scalar dict value as JSON and emits it back as the original structure', () => {
+    fixture.componentRef.setInput('value', { a: { b: 1 }, c: 'x' });
+    expect(component.dictRows()).toEqual([
+      { key: 'a', value: '{"b":1}' },
+      { key: 'c', value: 'x' },
+    ]);
+
+    let emitted: unknown;
+    component.valueChange.subscribe((v) => (emitted = v));
+    component.updateDictRowValue(1, 'y');
+    expect(emitted).toEqual({ a: { b: 1 }, c: 'y' });
+  });
+
+  it('keeps number/bool/null dict values typed when another row is edited', () => {
+    fixture.componentRef.setInput('value', { a: 1, b: true, c: null, d: 'x' });
+    let emitted: unknown;
+    component.valueChange.subscribe((v) => (emitted = v));
+    component.updateDictRowValue(3, 'y');
+    expect(emitted).toEqual({ a: 1, b: true, c: null, d: 'y' });
   });
 
   it('parses a legacy JSON-object string into dictRows', () => {

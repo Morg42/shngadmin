@@ -154,6 +154,19 @@ function routesMap() {
 // 2. Endpoints per API service
 // ---------------------------------------------------------------------------
 
+/**
+ * Methods that only build a URL (`return this.appConfig.apiUrl + ...;`), as name -> URL expression.
+ * They get no row of their own; their callers show the URL.
+ */
+function urlHelpers(methods, bodies) {
+  const helpers = new Map();
+  methods.forEach((m, i) => {
+    const returned = bodies[i].match(/return\s+(?:this\.appConfig\.apiUrl|apiUrl)\s*\+\s*([^;]+);/);
+    if (returned && !bodies[i].includes('this.http')) helpers.set(m[1], returned[1]);
+  });
+  return helpers;
+}
+
 function endpointsMap() {
   const out = [];
   for (const rel of walk(path.join(APP, 'common', 'services'), (n) =>
@@ -166,14 +179,26 @@ function endpointsMap() {
         /^ {2}(?:(?:private|public|protected) )?(?:async )?(\w+)\(([^)]*(?:\n[^)]*)*?)\)[^{;\n]*\{/gm,
       ),
     ].filter((m) => m[1] !== 'constructor');
+    const bodies = methods.map((m, i) =>
+      text.slice(m.index, i + 1 < methods.length ? methods[i + 1].index : text.length),
+    );
+    const helpers = urlHelpers(methods, bodies);
     const rows = [];
     methods.forEach((m, i) => {
-      const body = text.slice(m.index, i + 1 < methods.length ? methods[i + 1].index : text.length);
+      if (helpers.has(m[1])) return;
+      const body = bodies[i];
       const verb = (body.match(/this\.http\s*\.\s*(get|put|post|patch|delete)/) || [])[1];
       let url = (body.match(/(?:this\.appConfig\.apiUrl|apiUrl)\s*\+\s*([^;]+);/) || [])[1];
       if (!url) {
         const tpl = body.match(/apiUrl\s*\+\s*(`[^`]*`)/);
         url = tpl ? tpl[1] : undefined;
+      }
+      if (!url) {
+        url = helpers.get(
+          (body.match(/this\.(\w+)\(\)/g) || [])
+            .map((c) => c.slice(5, -2))
+            .find((n) => helpers.has(n)),
+        );
       }
       const wrapped = body.match(/this\.putServerAction\('([^']+)'\)/);
       if (wrapped) {

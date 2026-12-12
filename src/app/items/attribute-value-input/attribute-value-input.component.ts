@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   DestroyRef,
   inject,
   input,
@@ -80,6 +81,31 @@ export class AttributeValueInputComponent {
   readonly itemPathSuggestions = signal<string[]>([]);
   readonly filteredItemPaths = signal<string[]>([]);
 
+  /** Element type of a subtyped list, e.g. 'num' for 'list(num)'; '' if none. */
+  private get listSubtype(): string {
+    return /^list\((\w+)\)$/.exec(this.type())?.[1] ?? '';
+  }
+
+  /** Non-string scalars (number/bool/null) of the current value by their row
+   *  text, so an untouched row is emitted with its original type. */
+  private readonly typedScalars = computed(() => {
+    const raw = this.value();
+    const parsed = typeof raw === 'string' ? AttributeValueInputComponent.tryParseJson(raw) : raw;
+    const entries =
+      parsed !== null && typeof parsed === 'object'
+        ? Array.isArray(parsed)
+          ? parsed
+          : Object.values(parsed)
+        : [];
+    const map = new Map<string, unknown>();
+    for (const v of entries) {
+      if (v === null || ['number', 'boolean'].includes(typeof v)) {
+        map.set(String(v), v);
+      }
+    }
+    return map;
+  });
+
   get baseType(): string {
     return this.type().split('(')[0];
   }
@@ -126,17 +152,21 @@ export class AttributeValueInputComponent {
 
   addListRow() {
     this.listRows.update((rows) => [...rows, '']);
-    this.emitValue(this.listRows());
+    this.emitList();
   }
 
   removeListRow(index: number) {
     this.listRows.update((rows) => rows.filter((_, i) => i !== index));
-    this.emitValue(this.listRows());
+    this.emitList();
   }
 
   updateListRow(index: number, rowValue: string) {
     this.listRows.update((rows) => rows.map((v, i) => (i === index ? rowValue : v)));
-    this.emitValue(this.listRows());
+    this.emitList();
+  }
+
+  private emitList() {
+    this.emitValue(this.listRows().map((text) => this.fromRowText(text, this.listSubtype)));
   }
 
   addDictRow() {
@@ -160,10 +190,10 @@ export class AttributeValueInputComponent {
   }
 
   private emitDict() {
-    const dict: Record<string, string> = {};
+    const dict: Record<string, unknown> = {};
     for (const row of this.dictRows()) {
       if (row.key.trim() !== '') {
-        dict[row.key] = row.value;
+        dict[row.key] = this.fromRowText(row.value);
       }
     }
     this.emitValue(dict);
@@ -176,12 +206,12 @@ export class AttributeValueInputComponent {
    *  row, so opening the editor never silently drops existing content. */
   private static toListRows(value: unknown): string[] {
     if (Array.isArray(value)) {
-      return value.map((v) => String(v));
+      return value.map(AttributeValueInputComponent.toRowText);
     }
     if (typeof value === 'string' && value.trim() !== '') {
       const parsed = AttributeValueInputComponent.tryParseJson(value);
       if (Array.isArray(parsed)) {
-        return parsed.map((v) => String(v));
+        return parsed.map(AttributeValueInputComponent.toRowText);
       }
       return [value];
     }
@@ -192,7 +222,7 @@ export class AttributeValueInputComponent {
     if (value && typeof value === 'object' && !Array.isArray(value)) {
       return Object.entries(value as Record<string, unknown>).map(([key, v]) => ({
         key,
-        value: String(v),
+        value: AttributeValueInputComponent.toRowText(v),
       }));
     }
     if (typeof value === 'string' && value.trim() !== '') {
@@ -200,11 +230,42 @@ export class AttributeValueInputComponent {
       if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
         return Object.entries(parsed as Record<string, unknown>).map(([key, v]) => ({
           key,
-          value: String(v),
+          value: AttributeValueInputComponent.toRowText(v),
         }));
       }
     }
     return [];
+  }
+
+  /** Row text of a stored entry: an object/array entry is shown as compact
+   *  JSON, anything else as its string form. */
+  private static toRowText(value: unknown): string {
+    return value !== null && typeof value === 'object' ? JSON.stringify(value) : String(value);
+  }
+
+  /** Inverse of toRowText(): text of an original number/bool/null entry gives
+   *  that value back, text that parses to an object/array gives the structure,
+   *  text typed into a list(num|int|float|bool) gives the subtype, anything
+   *  else stays a string. */
+  private fromRowText(text: string, subtype = ''): unknown {
+    const typed = this.typedScalars();
+    if (typed.has(text)) {
+      return typed.get(text);
+    }
+    if (['num', 'int', 'float'].includes(subtype) && text.trim() !== '' && !isNaN(Number(text))) {
+      return Number(text);
+    }
+    if (subtype === 'bool' && ['true', 'false'].includes(text.trim().toLowerCase())) {
+      return text.trim().toLowerCase() === 'true';
+    }
+    const trimmed = text.trim();
+    if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
+      const parsed = AttributeValueInputComponent.tryParseJson(trimmed);
+      if (parsed !== null && typeof parsed === 'object') {
+        return parsed;
+      }
+    }
+    return text;
   }
 
   private static tryParseJson(value: string): unknown {

@@ -40,7 +40,7 @@
       id="reloadLogButton"
       type="button"
       class="log-toolbar-group"
-      (click)="readLogfile(chunk_no())"
+      (click)="reloadLog()"
       [disabled]="selectedLog === null || selectedFile === null"
       label="{{ 'BUTTON.RELOAD_LOG' | translate }}"
       severity="secondary"

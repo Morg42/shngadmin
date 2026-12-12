@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { of } from 'rxjs';
@@ -72,5 +73,17 @@ describe('LoggerListComponent', () => {
 
   it('should populate definedHandlers from fixture', () => {
     expect(component.definedHandlers().length).toBe(fixtureData.defined_handlers.length);
+  });
+
+  it('should forward modifyHandlers from every logger line to the API', () => {
+    const spy = jest.spyOn(mockLoggersApi, 'setHandlers');
+    const lines = fixture.debugElement.queryAll(By.css('app-logger-line'));
+    expect(lines.length).toBeGreaterThan(0);
+    for (const line of lines) {
+      spy.mockClear();
+      line.triggerEventHandler('modifyHandlers', ['h1', 'h2']);
+      expect(spy).toHaveBeenCalledTimes(1);
+      expect(spy).toHaveBeenCalledWith(line.properties['loggerName'], 'h1,h2');
+    }
   });
 });

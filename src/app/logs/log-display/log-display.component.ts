@@ -165,55 +165,66 @@ export class LogDisplayComponent implements OnInit {
       this.updateFileNavState();
       this.readLogfile();
     } else {
-      const files: DropDownEntry[] = [];
-
-      this.logs_info[this.selectedLog].push(this.logs_info[this.selectedLog][0]);
-      this.logs_info[this.selectedLog].splice(0, 1);
-
-      for (let i = 0; i < this.logs_info[this.selectedLog].length; i++) {
-        // build entry for drop down list to select logfile
-        let tf = this.logs_info[this.selectedLog][i][0];
-        const tf_split = tf.split('.');
-        if (tf_split.length > 2) {
-          if (tf_split[1] === 'log') {
-            // for logfile names build as <logname>.log.<date>
-            tf = '*' + tf_split[2];
-          }
-          if (tf_split[2] === 'log') {
-            // for logfile names build as <logname>.<date>.log
-            tf = '*' + tf_split[1];
-          }
-        }
-        if (tf_split.length === 2) {
-          // for logfile names build as <logname>.log
-          tf = '.' + this.translate.instant('LOGS.ACTUAL');
-        }
-        // add file size to entry for drop down list
-        let tfsize = this.logs_info[this.selectedLog][i][1];
-        let tfunit = 'KB';
-        if (Number(tfsize) > 1024) {
-          tfsize = (Number(tfsize) / 1024).toFixed(1);
-          tfunit = 'MB';
-        }
-        const wrk = {
-          label: tf.slice(1) + ' (' + tfsize + tfunit + ')',
-          value: this.logs_info[this.selectedLog][i][0],
-        };
-
-        if (tf_split.length === 2) {
-          files.unshift(wrk);
-        } else {
-          files.push(wrk);
-        }
-        files.sort((a, b) => a.label.localeCompare(b.label));
-        files.reverse();
-      }
+      const files = this.buildFileEntries(this.selectedLog);
 
       this.files.set(files);
       this.selectedFile = files[0].value;
       this.updateFileNavState();
       this.readLogfile(0); // 0 = last (newest) chunk
     }
+  }
+
+  /** Build the file dropdown entries (newest first) for a log from the cached file list. */
+  private buildFileEntries(logName: string): DropDownEntry[] {
+    const files: DropDownEntry[] = [];
+    for (const [fileName, fileSize] of this.logs_info[logName]) {
+      let tf = fileName;
+      const tf_split = tf.split('.');
+      if (tf_split.length > 2) {
+        if (tf_split[1] === 'log') {
+          // for logfile names build as <logname>.log.<date>
+          tf = '*' + tf_split[2];
+        }
+        if (tf_split[2] === 'log') {
+          // for logfile names build as <logname>.<date>.log
+          tf = '*' + tf_split[1];
+        }
+      }
+      if (tf_split.length === 2) {
+        // for logfile names build as <logname>.log
+        tf = '.' + this.translate.instant('LOGS.ACTUAL');
+      }
+      // add file size to entry for drop down list
+      let tfsize = fileSize;
+      let tfunit = 'KB';
+      if (Number(tfsize) > 1024) {
+        tfsize = (Number(tfsize) / 1024).toFixed(1);
+        tfunit = 'MB';
+      }
+      files.push({ label: tf.slice(1) + ' (' + tfsize + tfunit + ')', value: fileName });
+    }
+    files.sort((a, b) => a.label.localeCompare(b.label));
+    return files.reverse();
+  }
+
+  /** Refetch the log file list (names and sizes) and reload the displayed chunk. */
+  reloadLog() {
+    this.dataService
+      .getLogs()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((response) => {
+        const logs = response as LogsType;
+        this.logs_info = logs['logs'];
+        if (this.selectedLog !== null && this.selectedLog in this.logs_info) {
+          const files = this.buildFileEntries(this.selectedLog);
+          this.files.set(files);
+          if (!files.some((f) => f.value === this.selectedFile)) {
+            this.selectedFile = files[0].value;
+          }
+          this.updateFileNavState();
+        }
+        this.readLogfile(this.chunk_no());
+      });
   }
 
   changedTimeframe() {

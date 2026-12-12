@@ -83,4 +83,20 @@ describe('LogDisplayComponent', () => {
     // fixture default is 'smarthome-warnings' which exists in the fixture logs
     expect(component.selectedLog).toBe(fixtureData.default);
   });
+
+  it('should refetch file sizes on reloadLog', () => {
+    const actual = component.selectedLog as string;
+    const current = fixtureData.logs[actual as keyof typeof fixtureData.logs].find(
+      (f) => f[0] === actual + '.log',
+    ) as [string, number];
+    const updated = JSON.parse(JSON.stringify(fixtureData));
+    updated.logs[actual].find((f: [string, number]) => f[0] === current[0])[1] = 3;
+    jest.spyOn(mockLogsApi, 'getLogs').mockReturnValue(of(updated));
+
+    component.reloadLog();
+
+    const entry = component.files().find((f) => f.value === current[0]);
+    expect(entry?.label).toContain('(3KB)');
+    expect(component.selectedFile).toBe(current[0]);
+  });
 });

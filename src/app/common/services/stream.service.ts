@@ -85,6 +85,8 @@ export class StreamService {
 
   monitorCallbackFunction: ((data: unknown) => void) | undefined = undefined;
 
+  /** Identifies this page load to the backend, which ends older streams of the same id. */
+  private readonly clientId = Math.random().toString(36).slice(2) + Date.now().toString(36);
   private eventSource: EventSource | null = null;
   private connectionId: string | null = null;
   private stopped = true;
@@ -140,13 +142,17 @@ export class StreamService {
       return;
     }
 
-    this.http.get<{ token: string }>(this.appConfig.apiUrl + 'stream/token').subscribe({
-      next: ({ token }) => this.openEventSource(token),
-      error: (err) => {
-        this.log.warn('StreamService: failed to mint stream token', err);
-        this.scheduleReconnect();
-      },
-    });
+    this.http
+      .get<{ token: string }>(this.appConfig.apiUrl + 'stream/token', {
+        params: { client: this.clientId },
+      })
+      .subscribe({
+        next: ({ token }) => this.openEventSource(token),
+        error: (err) => {
+          this.log.warn('StreamService: failed to mint stream token', err);
+          this.scheduleReconnect();
+        },
+      });
   }
 
   private openEventSource(token: string) {
@@ -154,6 +160,7 @@ export class StreamService {
 
     // trailing slash avoids CherryPy's redirect for the bare object route (see api_items.py's 'items/list/')
     const url = this.appConfig.apiUrl + 'stream/?token=' + encodeURIComponent(token);
+    this.eventSource?.close();
     const es = new EventSource(url);
     this.eventSource = es;
 

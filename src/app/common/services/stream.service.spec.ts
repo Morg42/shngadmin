@@ -24,7 +24,11 @@ class FakeEventSource {
     this.listeners.get(type)?.(new MessageEvent(type, { data: JSON.stringify(data) }));
   }
 
-  close() {}
+  closed = false;
+
+  close() {
+    this.closed = true;
+  }
 }
 
 describe('StreamService', () => {
@@ -112,10 +116,34 @@ describe('StreamService', () => {
     /** connect() -> token -> SSE 'connection' event, which triggers the resync PATCH. */
     const openConnection = (connectionId: string) => {
       service.connect();
-      http.expectOne('/api/stream/token').flush({ token: 't' });
+      http.expectOne((req) => req.url === '/api/stream/token').flush({ token: 't' });
       FakeEventSource.instances.at(-1)!.emit('connection', { connectionId });
       return http.expectOne(`/api/stream/${connectionId}`);
     };
+
+    it('sends the same client id with every token request', () => {
+      service.connect();
+      const first = http.expectOne((req) => req.url === '/api/stream/token');
+      first.flush({ token: 't1' });
+      service.connect();
+      const second = http.expectOne((req) => req.url === '/api/stream/token');
+      second.flush({ token: 't2' });
+
+      const clientId = first.request.params.get('client');
+      expect(clientId).toBeTruthy();
+      expect(second.request.params.get('client')).toBe(clientId);
+    });
+
+    it('closes the previous EventSource when a new one is opened', () => {
+      service.connect();
+      http.expectOne((req) => req.url === '/api/stream/token').flush({ token: 't1' });
+      service.connect();
+      http.expectOne((req) => req.url === '/api/stream/token').flush({ token: 't2' });
+
+      const [first, second] = FakeEventSource.instances;
+      expect(first.closed).toBe(true);
+      expect(second.closed).toBe(false);
+    });
 
     it('drops items the server reports as unknown from the monitor list', () => {
       shared.monitoredItemsList.set([

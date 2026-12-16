@@ -157,3 +157,18 @@ describe('AuthService (token in sessionStorage)', () => {
     http.expectNone('/api/authenticate/user');
   });
 });
+
+describe('AuthService.loginRequired() follows the server', () => {
+  afterEach(() => sessionStorage.clear());
+
+  it.each([true, false])('is %s for a restored token when the server says so', (required) => {
+    sessionStorage.setItem('token', VALID_JWT);
+    TestBed.configureTestingModule({
+      imports: [JwtModule.forRoot({ config: { tokenGetter: tokenFactory } })],
+      providers: [provideHttpClient(), provideHttpClientTesting(), AuthService],
+    });
+    TestBed.inject(AppConfigService).patch({ loginRequired: required });
+
+    expect(TestBed.inject(AuthService).loginRequired()).toBe(required);
+  });
+});

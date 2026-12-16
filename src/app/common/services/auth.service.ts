@@ -32,8 +32,6 @@ export class AuthService {
   readonly loggedIn$ = new BehaviorSubject<boolean>(false);
 
   currentUser!: DecodedJwtToken | null;
-  isLoginRequired: boolean;
-  isLoginRequiredCount = 0;
   expiredLogin!: boolean;
 
   ttl: number = 0;
@@ -50,7 +48,6 @@ export class AuthService {
   private ensureLoggedIn$: Observable<boolean> | null = null;
 
   constructor() {
-    this.isLoginRequired = true;
     this.tokenRenewal = true;
     this.isRenewing = false;
 
@@ -58,7 +55,6 @@ export class AuthService {
     if (stored && !this.jwtHelper.isTokenExpired(stored)) {
       this._token = stored;
       this.currentUser = this.jwtHelper.decodeToken(stored);
-      this.isLoginRequired = false;
       this.loggedIn$.next(true);
     }
   }
@@ -94,7 +90,6 @@ export class AuthService {
             this.ttl = Math.round(((decodedToken.exp - decodedToken.iat) / 60 / 60) * 100) / 100;
             this.renewAfter = decodedToken.iat + (this.ttl * 60 * 60) / 2;
             this.tokenRenewal = true;
-            this.isLoginRequired = !(credentials.username === '');
             this.log.log(anon + 'login:', 'success');
             this.expiredLogin = false;
             this.loggedIn$.next(true);
@@ -140,8 +135,9 @@ export class AuthService {
     this.loggedIn$.next(false);
   }
 
-  loginRequired() {
-    return this.isLoginRequired;
+  /** Whether the server demands a password login; true until the server has said otherwise. */
+  loginRequired(): boolean {
+    return this.appConfig.snapshot.loginRequired !== false;
   }
 
   getNewToken() {

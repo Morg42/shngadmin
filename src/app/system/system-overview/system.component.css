@@ -262,3 +262,19 @@ p-tabs {
   border: 1px solid var(--shng-border);
   padding: 5px;
 }
+
+/* "and N more" in the network address row: opens the full, selectable address list */
+.addresses-more {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--p-primary-color);
+  font: inherit;
+  text-decoration: underline dotted;
+  cursor: pointer;
+}
+
+.addresses-list {
+  margin: 0;
+  user-select: text;
+}

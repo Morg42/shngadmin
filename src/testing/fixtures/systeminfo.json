@@ -22,5 +22,11 @@
   "pyvirtual": false,
   "ip": "10.0.0.174",
   "ipv6": "::1",
+  "addresses": [
+    { "interface": "eth0", "address": "10.0.0.174", "prefixlen": 24 },
+    { "interface": "eth0", "address": "2001:db8::174", "prefixlen": 64 },
+    { "interface": "eth0", "address": "fd00::174", "prefixlen": 64 },
+    { "interface": "wlan0", "address": "10.0.1.5", "prefixlen": null }
+  ],
   "pid": "4711"
 }

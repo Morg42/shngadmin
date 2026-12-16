@@ -1,3 +1,11 @@
+/** An IP address of a local network interface of the shng host. */
+export interface InterfaceAddress {
+  interface: string;
+  address: string;
+  /** null when the OS reports no netmask */
+  prefixlen: number | null;
+}
+
 //
 // Datatype for <shng-server>:<port>/api/system/info
 //
@@ -23,7 +31,11 @@ export interface SystemInfo {
   pyversion: string;
   pyvirtual: string;
   pypath: string;
+  /** IPv4 address of the default route, '127.0.0.1' without one */
   ip: string;
+  /** IPv6 address of the default route, '::1' without one */
   ipv6: string;
+  /** IPv4 before IPv6, default-route address first per family; missing on older cores */
+  addresses?: InterfaceAddress[];
   pid: string;
 }

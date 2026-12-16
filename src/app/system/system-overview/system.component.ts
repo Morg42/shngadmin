@@ -24,6 +24,7 @@ import { switchMap, take, takeUntil } from 'rxjs/operators';
 import { DecimalPipe, NgOptimizedImage } from '@angular/common';
 import { Bind } from 'primeng/bind';
 import { UIChart } from 'primeng/chart';
+import { Popover } from 'primeng/popover';
 import { ProgressSpinner } from 'primeng/progressspinner';
 import { Ripple } from 'primeng/ripple';
 import { Tab, TabList, TabPanel, TabPanels, Tabs } from 'primeng/tabs';
@@ -34,6 +35,7 @@ import { LogService } from '../../common/services/log.service';
 import { ServerApiService } from '../../common/services/server-api.service';
 import { SharedService } from '../../common/services/shared.service';
 import { StreamService } from '../../common/services/stream.service';
+import { addressListText, groupAddressesByInterface } from '../../common/utils/address.utils';
 
 @Component({
   selector: 'app-system',
@@ -54,6 +56,7 @@ import { StreamService } from '../../common/services/stream.service';
     DecimalPipe,
     TranslatePipe,
     ProgressSpinner,
+    Popover,
   ],
 })
 export class SystemComponent implements OnDestroy, OnInit {
@@ -75,6 +78,10 @@ export class SystemComponent implements OnDestroy, OnInit {
   private readonly pypiPollStop$ = new Subject<void>();
 
   readonly systeminfo = signal<SystemInfo>(<SystemInfo>{});
+  readonly addressListText = addressListText;
+  readonly addressesByInterface = computed(() =>
+    groupAddressesByInterface(this.systeminfo().addresses ?? []),
+  );
   readonly pypiinfo = signal<PypiInfo[]>([]);
   reqinfodisplay!: Record<string, string>;
   readonly plugincount = signal(0);

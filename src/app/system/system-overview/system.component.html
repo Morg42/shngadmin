@@ -76,15 +76,30 @@
 
               <span><img src="assets/img/terminal-server.svg" height="16" width="16" /></span>
               <span>{{ 'SYSTEM.HOST' | translate }}:</span>
-              <span
-                >{{ systeminfo().node }}
-                @if (systeminfo().ip !== '0.0.0.0') {
-                  <span> &nbsp; &nbsp; - &nbsp; &nbsp; IPv4: {{ systeminfo().ip }}</span>
-                }
-                @if (systeminfo().ipv6 !== '::1') {
-                  <span> &nbsp; &nbsp; - &nbsp; &nbsp; IPv6: {{ systeminfo().ipv6 }}</span>
-                }
-              </span>
+              <span>{{ systeminfo().node }}</span>
+
+              @if (addressesByInterface().length) {
+                <span></span>
+                <span>{{ 'SYSTEM.ADDRESSES' | translate }}:</span>
+                <span>
+                  @for (group of addressesByInterface(); track group.interface) {
+                    <div>
+                      {{ group.interface }}: {{ group.shown.join(', ') }}
+                      @if (group.hidden.length) {
+                        ,
+                        <button type="button" class="addresses-more" (click)="addressPopover.toggle($event)">
+                          {{ 'SYSTEM.ADDRESSES_MORE' | translate: { count: group.hidden.length } }}
+                        </button>
+                        <p-popover #addressPopover>
+                          <ng-template #content>
+                            <pre class="addresses-list">{{ addressListText(group) }}</pre>
+                          </ng-template>
+                        </p-popover>
+                      }
+                    </div>
+                  }
+                </span>
+              }
 
               @if (['debian', 'raspbian'].includes(systeminfo().osflavor ?? '')) {
                 <span><img [src]="'assets/img/' + systeminfo().osflavor + '.svg'" /></span>

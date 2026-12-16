@@ -5,6 +5,7 @@ import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
+import { Popover } from 'primeng/popover';
 import { of } from 'rxjs';
 import pypiFixture from '../../../testing/fixtures/pypi.json';
 import systeminfoFixture from '../../../testing/fixtures/systeminfo.json';
@@ -61,7 +62,7 @@ describe('SystemComponent', () => {
     })
       .overrideComponent(SystemComponent, {
         set: {
-          imports: [TranslatePipe, CommonModule],
+          imports: [TranslatePipe, CommonModule, Popover],
           providers: [{ provide: StreamService, useValue: mockStream }],
           schemas: [NO_ERRORS_SCHEMA],
         },
@@ -80,6 +81,28 @@ describe('SystemComponent', () => {
   it('should populate systeminfo from fixture', () => {
     expect(component.systeminfo().sh_vers).toBe(systeminfoFixture.sh_vers);
     expect(component.systeminfo().node).toBe(systeminfoFixture.node);
+  });
+
+  it('should list the host addresses per interface', () => {
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(text).toContain('eth0: 10.0.0.174/24, 2001:db8::174/64');
+    expect(text).toContain('wlan0: 10.0.1.5');
+    expect(text).toContain('SYSTEM.ADDRESSES_MORE');
+    expect(text).not.toContain('fd00::174');
+  });
+
+  it('should open the full address list from "and N more"', async () => {
+    const more = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(
+      'button.addresses-more',
+    );
+    expect(more).toBeTruthy();
+    more?.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(document.body.querySelector('pre.addresses-list')?.textContent).toBe(
+      '10.0.0.174/24\n2001:db8::174/64\n\nfd00::174/64',
+    );
   });
 
   // startPypiPoll() drives its first fetch through timer(0, 5000), which

@@ -5,7 +5,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import { of } from 'rxjs';
+import { NEVER, of } from 'rxjs';
 import fixtureData from '../../../testing/fixtures/api/loggers/default.json';
 import {
   createMockAppConfigService,
@@ -85,5 +85,13 @@ describe('LoggerListComponent', () => {
       expect(spy).toHaveBeenCalledTimes(1);
       expect(spy).toHaveBeenCalledWith(line.properties['loggerName'], 'h1,h2');
     }
+  });
+
+  it('should render no logger line before the loggers are loaded', () => {
+    const spy = jest.spyOn(mockLoggersApi, 'getLoggers').mockReturnValue(NEVER);
+    const pending = TestBed.createComponent(LoggerListComponent);
+    pending.detectChanges();
+    spy.mockRestore();
+    expect(pending.debugElement.queryAll(By.css('app-logger-line'))).toHaveLength(0);
   });
 });

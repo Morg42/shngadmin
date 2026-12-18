@@ -183,7 +183,7 @@
                 </tr>
               </thead>
               <tbody>
-                @if (loggers !== undefined) {
+                @if (loggers()['root']) {
                   <tr>
                     <app-logger-line
                       [loggerName]="'root'"

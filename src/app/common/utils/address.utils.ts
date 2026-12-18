@@ -39,3 +39,22 @@ export function groupAddressesByInterface(entries: InterfaceAddress[]): Interfac
 export function addressListText(group: InterfaceAddressGroup): string {
   return [group.shown.join('\n'), group.hidden.join('\n')].filter(Boolean).join('\n\n');
 }
+
+/** Interface names created by Docker: the default bridge, user-defined networks and Compose bridges. */
+const DOCKER_INTERFACE = /^(docker0|docker-.*|br-[0-9a-f]{12})$/i;
+
+/** Whether an interface name belongs to Docker rather than to the host's own network. */
+export function isDockerInterface(name: string): boolean {
+  return DOCKER_INTERFACE.test(name);
+}
+
+/** Interface groups separated into host and Docker interfaces, each keeping its input order. */
+export function splitDockerGroups(groups: InterfaceAddressGroup[]): {
+  host: InterfaceAddressGroup[];
+  docker: InterfaceAddressGroup[];
+} {
+  return {
+    host: groups.filter((group) => !isDockerInterface(group.interface)),
+    docker: groups.filter((group) => isDockerInterface(group.interface)),
+  };
+}

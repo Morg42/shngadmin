@@ -97,6 +97,54 @@ describe('SystemComponent', () => {
     expect(text).not.toContain('fd00::174');
   });
 
+  describe('Docker interfaces', () => {
+    const setAddresses = (
+      addresses: { interface: string; address: string; prefixlen: number | null }[],
+    ) => {
+      component.systeminfo.set({ ...systeminfoFixture, addresses });
+      fixture.detectChanges();
+    };
+    const root = () => fixture.nativeElement as HTMLElement;
+
+    it('should list Docker interfaces in a collapsed section, counted per interface', () => {
+      setAddresses([
+        { interface: 'docker0', address: '172.17.0.1', prefixlen: 16 },
+        { interface: 'bond0', address: '192.168.178.100', prefixlen: 24 },
+        { interface: 'br-0123456789ab', address: '192.168.144.1', prefixlen: 20 },
+        { interface: 'br-0123456789ab', address: 'fd00::1', prefixlen: 64 },
+        { interface: 'br-0123456789a', address: '192.168.144.3', prefixlen: 20 },
+      ]);
+
+      const docker = root().querySelector<HTMLDetailsElement>('details.docker-addresses');
+      expect(docker?.open).toBe(false);
+      expect(docker?.querySelector('summary')?.textContent).toContain('SYSTEM.DOCKER_ADDRESSES');
+      expect(docker?.querySelector('summary')?.textContent).toContain('(2)');
+      expect(docker?.textContent).toContain('docker0: 172.17.0.1/16');
+      expect(docker?.textContent).toContain('br-0123456789ab: 192.168.144.1/20, fd00::1/64');
+
+      const hostText = Array.from(root().querySelectorAll('.address-group'))
+        .filter((el) => !el.closest('details'))
+        .map((el) => el.textContent)
+        .join(' ');
+      expect(hostText).toContain('bond0: 192.168.178.100/24');
+      expect(hostText).toContain('br-0123456789a: 192.168.144.3/20');
+      expect(hostText).not.toContain('docker0');
+      expect(hostText).not.toContain('br-0123456789ab');
+    });
+
+    it('should render the Docker section when there are no host interfaces', () => {
+      setAddresses([{ interface: 'docker0', address: '172.17.0.1', prefixlen: 16 }]);
+
+      expect(root().querySelector('details.docker-addresses')?.textContent).toContain(
+        '172.17.0.1/16',
+      );
+    });
+
+    it('should omit the Docker section without Docker interfaces', () => {
+      expect(root().querySelector('details.docker-addresses')).toBeNull();
+    });
+  });
+
   it('should keep the system table in the tab panel next to the address popover', () => {
     const panel = (fixture.nativeElement as HTMLElement).querySelector('p-tabpanel');
     expect(panel?.querySelector('.shngsysinfo')).toBeTruthy();

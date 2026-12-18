@@ -78,12 +78,12 @@
               <span>{{ 'SYSTEM.HOST' | translate }}:</span>
               <span>{{ systeminfo().node }}</span>
 
-              @if (addressesByInterface().length) {
+              @if (addressSections().host.length || addressSections().docker.length) {
                 <span></span>
                 <span>{{ 'SYSTEM.ADDRESSES' | translate }}:</span>
                 <span>
-                  @for (group of addressesByInterface(); track group.interface) {
-                    <div>
+                  @for (group of addressSections().host; track group.interface) {
+                    <div class="address-group">
                       {{ group.interface }}: {{ group.shown.join(', ') }}
                       @if (group.hidden.length) {
                         ,
@@ -96,6 +96,18 @@
                         </p-popover>
                       }
                     </div>
+                  }
+                  @if (addressSections().docker.length) {
+                    <details class="docker-addresses">
+                      <summary>
+                        {{ 'SYSTEM.DOCKER_ADDRESSES' | translate }} ({{ addressSections().docker.length }})
+                      </summary>
+                      @for (group of addressSections().docker; track group.interface) {
+                        <div class="address-group">
+                          {{ group.interface }}: {{ group.shown.concat(group.hidden).join(', ') }}
+                        </div>
+                      }
+                    </details>
                   }
                 </span>
               }

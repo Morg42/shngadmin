@@ -1,4 +1,9 @@
-import { addressListText, groupAddressesByInterface } from './address.utils';
+import {
+  addressListText,
+  groupAddressesByInterface,
+  isDockerInterface,
+  splitDockerGroups,
+} from './address.utils';
 
 describe('groupAddressesByInterface', () => {
   it('groups addresses per interface in order of first appearance', () => {
@@ -53,5 +58,47 @@ describe('addressListText', () => {
         hidden: ['fdd7::1/64', 'fdd7::2/64'],
       }),
     ).toBe('10.0.0.1/24\n2003::1/64\n\nfdd7::1/64\nfdd7::2/64');
+  });
+});
+
+describe('isDockerInterface', () => {
+  it.each(['docker0', 'docker-123', 'br-0123456789ab', 'BR-0123456789AB'])(
+    '%s is a Docker interface',
+    (name) => {
+      expect(isDockerInterface(name)).toBe(true);
+    },
+  );
+
+  it.each([
+    'eth0',
+    'bond0',
+    'dockerbridge',
+    'br-0123456789a',
+    'br-0123456789abc',
+    'br-0123456789xy',
+    'br0',
+  ])('%s is a host interface', (name) => {
+    expect(isDockerInterface(name)).toBe(false);
+  });
+});
+
+describe('splitDockerGroups', () => {
+  it('separates Docker interfaces from host interfaces and keeps the order', () => {
+    const group = (name: string) => ({ interface: name, shown: ['10.0.0.1/24'], hidden: [] });
+    expect(
+      splitDockerGroups([
+        group('docker0'),
+        group('eth0'),
+        group('br-0123456789ab'),
+        group('wlan0'),
+      ]),
+    ).toEqual({
+      host: [group('eth0'), group('wlan0')],
+      docker: [group('docker0'), group('br-0123456789ab')],
+    });
+  });
+
+  it('returns empty lists for no groups', () => {
+    expect(splitDockerGroups([])).toEqual({ host: [], docker: [] });
   });
 });

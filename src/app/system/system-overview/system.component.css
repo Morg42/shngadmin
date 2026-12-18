@@ -278,3 +278,12 @@ p-tabs {
   margin: 0;
   user-select: text;
 }
+
+.docker-addresses {
+  margin-top: 0.25rem;
+}
+
+.docker-addresses summary {
+  cursor: pointer;
+  color: var(--text-muted);
+}

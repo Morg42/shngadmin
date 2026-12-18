@@ -35,7 +35,11 @@ import { LogService } from '../../common/services/log.service';
 import { ServerApiService } from '../../common/services/server-api.service';
 import { SharedService } from '../../common/services/shared.service';
 import { StreamService } from '../../common/services/stream.service';
-import { addressListText, groupAddressesByInterface } from '../../common/utils/address.utils';
+import {
+  addressListText,
+  groupAddressesByInterface,
+  splitDockerGroups,
+} from '../../common/utils/address.utils';
 
 @Component({
   selector: 'app-system',
@@ -79,8 +83,8 @@ export class SystemComponent implements OnDestroy, OnInit {
 
   readonly systeminfo = signal<SystemInfo>(<SystemInfo>{});
   readonly addressListText = addressListText;
-  readonly addressesByInterface = computed(() =>
-    groupAddressesByInterface(this.systeminfo().addresses ?? []),
+  readonly addressSections = computed(() =>
+    splitDockerGroups(groupAddressesByInterface(this.systeminfo().addresses ?? [])),
   );
   readonly pypiinfo = signal<PypiInfo[]>([]);
   reqinfodisplay!: Record<string, string>;

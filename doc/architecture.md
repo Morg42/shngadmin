@@ -937,7 +937,7 @@ npm run test:coverage # with coverage report
 
 ### Prerequisites
 
-- Node.js 22 or later (see `Install_Environment.md`; Angular 21 itself requires `^20.19.0 || ^22.12.0 || >=24.0.0`). An even-numbered/LTS release is recommended — the CLI warns on odd-numbered non-LTS versions.
+- Node.js 26, the same version CI and release builds use (see `Install_Environment.md`). The Angular 21 packages accept it (`engines`: `^20.19.0 || ^22.12.0 || >=24.0.0`), but the [Angular compatibility table](https://angular.dev/reference/versions) lists Node 26 only from Angular 22 on. An even-numbered/LTS release is recommended — the CLI warns on odd-numbered non-LTS versions.
 - npm
 
 ### Install and run

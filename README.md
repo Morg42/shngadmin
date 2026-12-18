@@ -8,8 +8,8 @@ This project was generated with [Angular CLI](https://github.com/angular/angular
 
 ### Node.js requirement
 
-Node.js 22 or later is required. Check the active version with `node --version`.
-If needed, switch versions with `nvm use 22`.
+Node.js 26 is the development, CI and release runtime. Check the active version with `node --version`.
+If needed, switch versions with `nvm use 26`.
 
 ## Documentation
 

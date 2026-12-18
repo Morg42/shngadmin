@@ -69,9 +69,9 @@ copy the contents of ``dist/static/browser/`` to the **static** folder of module
 
 Different versions of Node can be changed with the Node Version Manager nvm.
 
-``nvm install 22`` will download and install the latest Node 22 release.
+``nvm install 26`` will download and install the latest Node 26 release.
 
-``nvm use 22`` will switch the currently active Node version to 22.
+``nvm use 26`` will switch the currently active Node version to 26.
 
 ## ng update <package>
 

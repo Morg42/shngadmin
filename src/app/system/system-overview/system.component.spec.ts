@@ -6,6 +6,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Popover } from 'primeng/popover';
+import { Tab, TabList, TabPanel, TabPanels, Tabs } from 'primeng/tabs';
 import { of } from 'rxjs';
 import pypiFixture from '../../../testing/fixtures/pypi.json';
 import systeminfoFixture from '../../../testing/fixtures/systeminfo.json';
@@ -47,6 +48,11 @@ describe('SystemComponent', () => {
   };
 
   beforeEach(async () => {
+    globalThis.ResizeObserver ??= class {
+      observe(): void {}
+      unobserve(): void {}
+      disconnect(): void {}
+    };
     await TestBed.configureTestingModule({
       imports: [SystemComponent, translateTestingModule],
       providers: [
@@ -62,7 +68,7 @@ describe('SystemComponent', () => {
     })
       .overrideComponent(SystemComponent, {
         set: {
-          imports: [TranslatePipe, CommonModule, Popover],
+          imports: [TranslatePipe, CommonModule, Popover, Tabs, TabList, Tab, TabPanels, TabPanel],
           providers: [{ provide: StreamService, useValue: mockStream }],
           schemas: [NO_ERRORS_SCHEMA],
         },
@@ -89,6 +95,12 @@ describe('SystemComponent', () => {
     expect(text).toContain('wlan0: 10.0.1.5');
     expect(text).toContain('SYSTEM.ADDRESSES_MORE');
     expect(text).not.toContain('fd00::174');
+  });
+
+  it('should keep the system table in the tab panel next to the address popover', () => {
+    const panel = (fixture.nativeElement as HTMLElement).querySelector('p-tabpanel');
+    expect(panel?.querySelector('.shngsysinfo')).toBeTruthy();
+    expect(panel?.querySelector('pre.addresses-list')).toBeNull();
   });
 
   it('should open the full address list from "and N more"', async () => {

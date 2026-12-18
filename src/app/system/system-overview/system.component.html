@@ -90,10 +90,9 @@
                         <button type="button" class="addresses-more" (click)="addressPopover.toggle($event)">
                           {{ 'SYSTEM.ADDRESSES_MORE' | translate: { count: group.hidden.length } }}
                         </button>
+                        <!-- projected content: a `#content` template here would be adopted by the enclosing p-tabpanel -->
                         <p-popover #addressPopover>
-                          <ng-template #content>
-                            <pre class="addresses-list">{{ addressListText(group) }}</pre>
-                          </ng-template>
+                          <pre class="addresses-list">{{ addressListText(group) }}</pre>
                         </p-popover>
                       }
                     </div>

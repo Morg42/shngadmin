@@ -105,6 +105,8 @@ function responseFor(url: URL, options: MockApiOptions): MockBody | undefined {
   const path = url.pathname.replace(/^\/api\//, '').replace(/\/$/, '');
   return (
     specialResponse(url, path, options) ??
+    // files are read as files/<type>/?filename=<name>
+    fixture(`api/${path}/${url.searchParams.get('filename')}.txt`) ??
     fixture(`api/${path}/default.json`) ??
     fixture(`api/${path}.json`) ??
     fixture(`api/${path}/default.txt`)

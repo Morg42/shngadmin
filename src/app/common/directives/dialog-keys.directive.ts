@@ -15,9 +15,7 @@ const TEXT_INPUT_TYPES: ReadonlySet<string> = new Set([
   'tel',
 ]);
 
-/** Marks the element that gets the focus when the dialog opens. Not `autofocus`:
- *  PrimeNG's pAutoFocus sets `autofocus="true"` on its own buttons, selects and
- *  toggles whenever their autofocus input is unset. */
+/** Marks the element that gets the focus when the dialog opens. */
 const INITIAL_FOCUS_SELECTOR = '[data-dialog-focus]:not([disabled])';
 
 /** True for an enabled, editable, tabbable single-line text input. */

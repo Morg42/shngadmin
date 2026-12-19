@@ -1,13 +1,10 @@
 import { defineConfig, devices } from '@playwright/test';
 
 /**
- * Visual regression config, scoped to the button style guide
- * (/dev/style-guide) only - see the migration plan
- * (~/.claude/plans/spicy-tinkering-hummingbird.md, Part 3) for why this
- * doesn't attempt to screenshot the live app. Runs against `ng serve`
- * (matches the dev-only style-guide route's own environment.production
- * check) rather than a production build - revisit only if a real dev/prod
- * CSS discrepancy is ever found.
+ * End-to-end specs of the app (`npm run test:e2e`): behaviour, layout and the
+ * committed screenshots of the dev-only style guide, against `ng serve` with a
+ * mocked backend. The before/after comparison of the pages is separate, see
+ * playwright.visual.config.ts.
  */
 export default defineConfig({
   testDir: './e2e',

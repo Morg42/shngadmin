@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { mockApi } from './support/mock-api';
+import { open, PAGES } from './support/pages';
 
 /**
  * Layout contract for small viewports, checked by measuring the rendered
@@ -8,46 +9,11 @@ import { mockApi } from './support/mock-api';
  * scrolled to.
  */
 
-const PAGES = [
-  '/dashboard',
-  '/items',
-  '/items/config',
-  '/items/structs',
-  '/items/struct_config',
-  '/logics/list',
-  '/logics/edit/WindLogic',
-  '/logics/groups',
-  '/plugins',
-  '/plugins/config',
-  '/system/systemproperties',
-  '/system/config',
-  '/schedulers',
-  '/schedulers/threads',
-  '/logs/display',
-  '/logs/logger-list',
-  '/logs/logging-configuration',
-  '/services',
-  '/services/functions',
-  '/scenes/list',
-  '/scenes/config',
-];
-
 const VIEWPORTS = [
   { name: 'phone', width: 412, height: 839 },
   { name: 'small phone', width: 360, height: 640 },
   { name: 'tablet', width: 768, height: 1024 },
 ];
-
-/** Opens a page against the mocked API and waits until its content is rendered. */
-async function open(page: Page, path: string): Promise<void> {
-  await mockApi(page);
-  await page.goto(path);
-  await expect(page).toHaveURL(new RegExp(`${path}$`));
-  await expect(
-    page.locator('.shng-page-header, .shngbody, .shngbody2, .file-editor-outer').first(),
-  ).toBeVisible();
-  await page.waitForLoadState('networkidle');
-}
 
 /**
  * Labels of the buttons that a non-scrollable ancestor cuts off horizontally,

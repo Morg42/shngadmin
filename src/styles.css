@@ -256,6 +256,10 @@ dl {
   padding-right: 2rem;
 }
 
+.list-filter + button {
+  margin-left: 12px;
+}
+
 @media (max-width: 600px) {
   .shng-page-header {
     padding: 8px var(--page-padding);

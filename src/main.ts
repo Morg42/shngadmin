@@ -35,6 +35,7 @@ import { authErrorInterceptor } from './app/common/interceptors/auth-error.inter
 import { connectivityInterceptor } from './app/common/interceptors/connectivity.interceptor';
 import { PaneLocationStrategy } from './app/common/services/pane-location-strategy';
 import { ServerApiService } from './app/common/services/server-api.service';
+import { limitAutofocusToRequested } from './app/common/utils/prime-autofocus';
 import { suppressBrowserTypeaheadOnSelect } from './app/common/utils/select-typeahead';
 import { environment } from './environments/environment';
 
@@ -193,6 +194,8 @@ const ShngPreset = definePreset(Aura, {
     },
   },
 });
+
+limitAutofocusToRequested();
 
 if (environment.production) {
   enableProdMode();

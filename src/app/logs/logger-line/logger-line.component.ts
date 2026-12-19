@@ -1,4 +1,5 @@
 import {
+  booleanAttribute,
   ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
@@ -20,6 +21,7 @@ import { Select } from 'primeng/select';
 import { DialogKeysDirective } from '../../common/directives/dialog-keys.directive';
 import { LoggerInfo } from '../../common/models/loggers-info';
 import { LogService } from '../../common/services/log.service';
+import { parentLogger } from '../logger-list/logger-records';
 
 @Component({
   selector: 'app-logger-line',
@@ -45,6 +47,8 @@ export class LoggerLineComponent {
   @Input() logger!: LoggerInfo;
   readonly loggerActive = input.required<boolean>();
   readonly definedHandlers = input.required<string[]>();
+  /** Renders level and buttons only, for the page of a logger on phones; otherwise the cells of a table row. */
+  readonly controlsOnly = input(false, { transform: booleanAttribute });
   // @Input() loggerActiveLevel: any;
   readonly levelChange = output<string>();
   readonly loggerDelete = output<string>();
@@ -83,11 +87,7 @@ export class LoggerLineComponent {
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly log = inject(LogService);
 
-  getParent(logger: string) {
-    const parts = logger.split('.');
-    parts.pop();
-    return parts.join('.');
-  }
+  readonly getParent = parentLogger;
 
   baseName(str: string, withExtension = true) {
     let base = str;
@@ -202,6 +202,9 @@ export class LoggerLineComponent {
     this.handlersChangeEnabled = true;
     this.chooseHandlers_display = true;
   }
+
+  /** Input of the handler dialog, for the draft that back leaves on phones. */
+  protected readonly handlersValue = () => this.choosableHandlers.map((handler) => handler.value);
 
   doModifyHandlers() {
     this.chooseHandlers_display = false;

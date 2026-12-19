@@ -3,9 +3,11 @@
   -->
 
 <p-dialog
+  fullScreenOnPhone
+  [formValue]="formValue"
   header=""
   [visible]="visible()"
-  (visibleChange)="$event || abort()"
+  (visibleChange)="$event ? resume() : abort()"
   (dialogSubmit)="saveConfig()"
   [modal]="true"
   blockScroll="true"
@@ -25,7 +27,12 @@
     </span>
   </ng-template>
 
-  <table style="width: 100%">
+  @if (saveError()) {
+    <p style="color: var(--shng-danger); font-size: var(--font-size-base)">
+      <i class="fa fa-exclamation-triangle"></i>&nbsp;{{ saveError() }}
+    </p>
+  }
+  <table class="shng-stacked" style="width: 100%">
     <tr>
       <td style="width: 190px">{{ 'PLUGIN.DISABLE_PLUGIN' | translate }}</td>
       <td style="width: 80px"></td>
@@ -78,6 +85,7 @@
   <br />
 
   <p-table
+    styleClass="shng-parameters"
     [style]="{ minHeight: '200px', height: 'calc(80vh - 200px)' }"
     [columns]="parameter_cols"
     [value]="parameters()"
@@ -124,11 +132,6 @@
   </p-table>
 
   <ng-template pTemplate="footer">
-    @if (saveError()) {
-      <span style="color: var(--shng-danger); font-size: var(--font-size-base); margin-right: 1rem">
-        <i class="fa fa-exclamation-triangle"></i>&nbsp;{{ saveError() }}
-      </span>
-    }
     <button
       pButton
       type="button"
@@ -142,6 +145,7 @@
       type="button"
       icon="fa fa-times"
       (click)="abort()"
+      class="shng-cancel"
       label="{{ 'BUTTON.ABORT' | translate }}"
       severity="secondary"
     ></button>

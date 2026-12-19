@@ -1,18 +1,20 @@
 <div class="shngbody">
   <div class="shng-page-header">{{ 'MENU.LOGS_DISPLAY' | translate }}</div>
-  <div class="log-toolbar">
-    <span>SmartHomeNG {{ 'LOGS.LOGFILE' | translate }}:</span>
+  <div class="log-toolbar shng-toolbar">
+    <span class="log-wide-only">SmartHomeNG {{ 'LOGS.LOGFILE' | translate }}:</span>
     <p-select
-      [style]="{ width: '300px' }"
+      class="log-select"
+      [style]="{ width: phone() ? '100%' : '300px' }"
       [options]="logs()"
       [(ngModel)]="selectedLog"
       placeholder="{{ 'LOGS.SELECT_LOG' | translate }}"
       (onChange)="fillTimeframe()"
     ></p-select>
-    <span class="log-toolbar-group">{{ 'LOGS.TIMEFRAME' | translate }}:</span>
+    <span class="log-toolbar-group log-wide-only">{{ 'LOGS.TIMEFRAME' | translate }}:</span>
     <button
       pButton
       type="button"
+      class="log-wide-only"
       title="{{ 'LOGS.PREVIOUS_FILE' | translate }}"
       [disabled]="no_older_file()"
       icon="fa fa-caret-left"
@@ -20,7 +22,8 @@
       severity="secondary"
     ></button>
     <p-select
-      [style]="{ width: '210px' }"
+      class="log-select"
+      [style]="{ width: phone() ? '100%' : '210px' }"
       [options]="files()"
       [(ngModel)]="selectedFile"
       placeholder="{{ 'LOGS.SELECT_FILE' | translate }}"
@@ -29,39 +32,66 @@
     <button
       pButton
       type="button"
+      class="log-wide-only"
       title="{{ 'LOGS.NEXT_FILE' | translate }}"
       [disabled]="no_newer_file()"
       icon="fa fa-caret-right"
       (click)="nextFile()"
       severity="secondary"
     ></button>
-    <button
-      pButton
-      id="reloadLogButton"
-      type="button"
-      class="log-toolbar-group"
-      (click)="reloadLog()"
-      [disabled]="selectedLog === null || selectedFile === null"
-      label="{{ 'BUTTON.RELOAD_LOG' | translate }}"
-      severity="secondary"
-    ></button>
+    <ng-container *appHeaderActions>
+      @if (phone()) {
+        <button
+          pButton
+          type="button"
+          icon="fas fa-search"
+          label="{{ 'LOGS.FILTER' | translate }}"
+          [attr.aria-expanded]="filterOpen()"
+          (click)="filterOpen.set(!filterOpen())"
+          [severity]="text_filter !== '' || level_filter !== 'ALL' ? 'warn' : 'secondary'"
+        ></button>
+      }
+      <button
+        pButton
+        id="reloadLogButton"
+        type="button"
+        class="log-toolbar-group"
+        (click)="reloadLog()"
+        [disabled]="selectedLog === null || selectedFile === null"
+        icon="fas fa-sync"
+        label="{{ 'BUTTON.RELOAD_LOG' | translate }}"
+        severity="secondary"
+      ></button>
+      @if (phone()) {
+        <button
+          pButton
+          type="button"
+          icon="fas fa-ellipsis-v"
+          [attr.aria-label]="'BUTTON.MORE' | translate"
+          (click)="moreMenu.toggle($event)"
+          severity="secondary"
+        ></button>
+      }
+    </ng-container>
+    <p-menu #moreMenu [model]="moreMenuItems()" [popup]="true" appendTo="body" />
     <button
       pButton
       type="button"
       title="{{ 'BUTTON.HELP' | translate }}"
-      icon="fa fa-info"
+      icon="fa fa-question"
       (click)="editorHelp_display.set(true)"
       severity="secondary"
-      class="log-toolbar-help"
+      class="log-toolbar-help log-wide-only"
     ></button>
   </div>
 
   <div
-    class="log-filter-row"
+    class="log-filter-row shng-toolbar"
     [class.log-filter-row--fullscreen]="editorFullscreen()"
+    [class.log-filter-row--closed]="phone() && !filterOpen()"
     style="display: flex; align-items: center; flex-wrap: wrap; gap: 4px"
   >
-    <div>{{ 'LOGS.FILTER' | translate }}:</div>
+    <div class="log-wide-only">{{ 'LOGS.FILTER' | translate }}:</div>
     <input
       type="text"
       class="form-control form-control-sm"
@@ -82,84 +112,49 @@
       label="{{ 'BUTTON.CLEAR_FILTER' | translate }}"
       type="button"
       style="margin-top: 2px; margin-left: 12px; margin-right: 10px"
-      icon="fa fa-filter"
+      icon="fas fa-eraser"
       (click)="text_filter = ''; level_filter = 'ALL'; filterLogChunk()"
       severity="secondary"
     ></button>
-    <button
-      pButton
-      type="button"
-      style="margin-top: 2px"
-      title="{{ 'LOGS.GOTO_LINE' | translate }}"
-      icon="fa fa-hashtag"
-      (click)="gotoLine()"
-      severity="secondary"
-    ></button>
-    <button
-      pButton
-      type="button"
-      style="margin-top: 2px; margin-left: 2px"
-      title="{{ 'LOGS.TOGGLE_WRAP' | translate }}"
-      icon="fa fa-align-justify"
-      (click)="toggleLineWrap()"
-      severity="secondary"
-    ></button>
-
-    <button
-      pButton
-      type="button"
-      style="margin-top: 2px; margin-left: 31px"
-      [disabled]="first_chunk()"
-      icon="fa fa-fast-backward"
-      (click)="readLogfile(1)"
-      severity="secondary"
-    ></button>
-    <button
-      pButton
-      type="button"
-      style="margin-top: 2px; margin-left: 2px; margin-right: 5px"
-      [disabled]="first_chunk()"
-      icon="fa fa-step-backward"
-      (click)="readLogfile(chunk_no() - 1)"
-      severity="secondary"
-    ></button>
-    {{ chunk_no() }}{{ logfile_chunk()?.chunks ? ' / ' + logfile_chunk()!.chunks : '' }}
-    <button
-      pButton
-      type="button"
-      style="margin-top: 2px; margin-left: 5px"
-      [disabled]="last_chunk()"
-      icon="fa fa-step-forward"
-      (click)="readLogfile(chunk_no() + 1)"
-      severity="secondary"
-    ></button>
-    <button
-      pButton
-      type="button"
-      style="margin-top: 2px; margin-left: 2px"
-      [disabled]="last_chunk()"
-      icon="fa fa-fast-forward"
-      (click)="readLogfile(0)"
-      severity="secondary"
-    ></button>
-    <button
-      pButton
-      type="button"
-      style="margin-top: 2px; margin-left: 10px"
-      title="{{ 'LOGS.SCROLL_DOWN' | translate }}"
-      icon="fa fa-arrow-circle-down"
-      (click)="scrollDown()"
-      severity="secondary"
-    ></button>
-    <button
-      pButton
-      type="button"
-      style="margin-top: 2px; margin-left: 2px"
-      title="{{ (editorFullscreen() ? 'LOGS.EXIT_FULLSCREEN' : 'LOGS.ENTER_FULLSCREEN') | translate }}"
-      [icon]="editorFullscreen() ? 'fa fa-compress' : 'fa fa-expand'"
-      (click)="toggleEditorFullscreen()"
-      severity="secondary"
-    ></button>
+    @if (!phone()) {
+      <button
+        pButton
+        type="button"
+        style="margin-top: 2px"
+        title="{{ 'LOGS.GOTO_LINE' | translate }}"
+        icon="fa fa-hashtag"
+        (click)="gotoLine()"
+        severity="secondary"
+      ></button>
+      <button
+        pButton
+        type="button"
+        style="margin-top: 2px; margin-left: 2px"
+        title="{{ 'LOGS.TOGGLE_WRAP' | translate }}"
+        icon="fa fa-align-justify"
+        (click)="toggleLineWrap()"
+        severity="secondary"
+      ></button>
+      <ng-container [ngTemplateOutlet]="paging" />
+      <button
+        pButton
+        type="button"
+        style="margin-top: 2px; margin-left: 10px"
+        title="{{ 'LOGS.SCROLL_DOWN' | translate }}"
+        icon="fa fa-arrow-circle-down"
+        (click)="scrollDown()"
+        severity="secondary"
+      ></button>
+      <button
+        pButton
+        type="button"
+        style="margin-top: 2px; margin-left: 2px"
+        title="{{ (editorFullscreen() ? 'LOGS.EXIT_FULLSCREEN' : 'LOGS.ENTER_FULLSCREEN') | translate }}"
+        [icon]="editorFullscreen() ? 'fa fa-compress' : 'fa fa-expand'"
+        (click)="toggleEditorFullscreen()"
+        severity="secondary"
+      ></button>
+    }
   </div>
 
   <div
@@ -176,7 +171,52 @@
       (fullscreenChange)="onFullscreenChange($event)"
     ></app-code-editor>
   </div>
+  @if (phone()) {
+    <div class="log-paging-bar shng-toolbar">
+      <ng-container [ngTemplateOutlet]="paging" />
+    </div>
+  }
 </div>
+
+<ng-template #paging>
+  <button
+    pButton
+    type="button"
+    style="margin-top: 2px; margin-left: 31px"
+    [disabled]="first_chunk()"
+    icon="fa fa-fast-backward"
+    (click)="readLogfile(1)"
+    severity="secondary"
+  ></button>
+  <button
+    pButton
+    type="button"
+    style="margin-top: 2px; margin-left: 2px; margin-right: 5px"
+    [disabled]="first_chunk()"
+    icon="fa fa-step-backward"
+    (click)="readLogfile(chunk_no() - 1)"
+    severity="secondary"
+  ></button>
+  {{ chunk_no() }}{{ logfile_chunk()?.chunks ? ' / ' + logfile_chunk()!.chunks : '' }}
+  <button
+    pButton
+    type="button"
+    style="margin-top: 2px; margin-left: 5px"
+    [disabled]="last_chunk()"
+    icon="fa fa-step-forward"
+    (click)="readLogfile(chunk_no() + 1)"
+    severity="secondary"
+  ></button>
+  <button
+    pButton
+    type="button"
+    style="margin-top: 2px; margin-left: 2px"
+    [disabled]="last_chunk()"
+    icon="fa fa-fast-forward"
+    (click)="readLogfile(0)"
+    severity="secondary"
+  ></button>
+</ng-template>
 
 <p-dialog
   #logspinner
@@ -200,6 +240,7 @@
 </p-dialog>
 
 <p-dialog
+  fullScreenOnPhone
   header=""
   [visible]="editorHelp_display()"
   (visibleChange)="editorHelp_display.set($event)"
@@ -254,6 +295,7 @@
       pButton
       type="button"
       (click)="editorHelp_display.set(false)"
+      class="shng-cancel"
       label="{{ 'BUTTON.CLOSE' | translate }}"
       severity="success"
     ></button>

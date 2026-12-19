@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, OnInit } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
@@ -8,9 +8,14 @@ import { Accordion, AccordionContent, AccordionHeader, AccordionPanel } from 'pr
 import { Bind } from 'primeng/bind';
 import { Ripple } from 'primeng/ripple';
 import { map, tap } from 'rxjs/operators';
+import { RecordListComponent } from '../../common/components/record-list/record-list.component';
+import { RecordGroup } from '../../common/models/record-list';
 import { SceneInfo } from '../../common/models/scene-info';
 import { LogService } from '../../common/services/log.service';
 import { ScenesApiService } from '../../common/services/scenes-api.service';
+import { ViewportService } from '../../common/services/viewport.service';
+import { injectTranslate } from '../../common/utils/translate.utils';
+import { sceneActionValue, sceneRecord } from './scene-records';
 
 @Component({
   selector: 'app-scenes',
@@ -24,6 +29,7 @@ import { ScenesApiService } from '../../common/services/scenes-api.service';
     Ripple,
     AccordionHeader,
     AccordionContent,
+    RecordListComponent,
     TranslatePipe,
   ],
 })
@@ -32,6 +38,9 @@ export class ScenesComponent implements OnInit {
   private dataService = inject(ScenesApiService);
   private titleService = inject(Title);
   private readonly log = inject(LogService);
+  private readonly translateKey = injectTranslate();
+  protected readonly phone = inject(ViewportService).phone;
+  protected readonly actionValue = sceneActionValue;
 
   /** Scene list as a signal; the API service returns of({}) on error, so
    *  normalize anything non-array to an empty list. */
@@ -42,6 +51,11 @@ export class ScenesComponent implements OnInit {
     ),
     { initialValue: [] as SceneInfo[] },
   );
+
+  /** Scenes as phones show them. */
+  protected readonly recordGroups = computed<RecordGroup[]>(() => [
+    { records: this.sceneList().map((scene) => sceneRecord(scene, this.translateKey())) },
+  ]);
 
   ngOnInit() {
     this.log.log('ScenesComponent.ngOnInit');

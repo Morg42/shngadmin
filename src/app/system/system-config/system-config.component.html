@@ -3,22 +3,20 @@
 -->
 <div class="shngbody">
   <div class="body-content">
-    <p-tabs value="0">
+    <p-tabs [appUrlTabs]="tabs">
       <p-tablist>
-        <p-tab value="0">{{ 'SYSTEM.COMMON_SETTINGS' | translate }}</p-tab>
-        <p-tab value="1">{{ 'SYSTEM.HTTP_SETTINGS' | translate }}</p-tab>
-        <p-tab value="2">{{ 'SYSTEM.WEBSOCKET_SETTINGS' | translate }}</p-tab>
-        <p-tab value="3">{{ 'SYSTEM.ADMIN_SETTINGS' | translate }}</p-tab>
-        <p-tab value="4">{{ 'SYSTEM.MQTT_SETTINGS' | translate }}</p-tab>
+        @for (tab of tabs; track tab.id) {
+          <p-tab [value]="tab.id">{{ tab.label | translate }}</p-tab>
+        }
       </p-tablist>
       <p-tabpanels>
-        <p-tabpanel value="0">
+        <p-tabpanel value="common">
           <div class="tab-content">
             <p-table
               [columns]="common_parameter_cols()"
               [value]="common_parameters()"
               selectionMode="single"
-              styleClass="shng-outer-sticky-head"
+              styleClass="shng-outer-sticky-head shng-parameters"
             >
               <ng-template pTemplate="header" let-columns>
                 <tr>
@@ -90,13 +88,13 @@
           </div>
         </p-tabpanel>
 
-        <p-tabpanel value="1">
+        <p-tabpanel value="http">
           <div class="tab-content">
             <p-table
               [columns]="http_parameter_cols()"
               [value]="http_parameters()"
               selectionMode="single"
-              styleClass="shng-outer-sticky-head"
+              styleClass="shng-outer-sticky-head shng-parameters"
             >
               <ng-template pTemplate="header" let-columns>
                 <tr>
@@ -161,13 +159,13 @@
           </div>
         </p-tabpanel>
 
-        <p-tabpanel value="2">
+        <p-tabpanel value="websocket">
           <div class="tab-content">
             <p-table
               [columns]="websocket_parameter_cols()"
               [value]="websocket_parameters()"
               selectionMode="single"
-              styleClass="shng-outer-sticky-head"
+              styleClass="shng-outer-sticky-head shng-parameters"
             >
               <ng-template pTemplate="header" let-columns>
                 <tr>
@@ -231,13 +229,13 @@
           </div>
         </p-tabpanel>
 
-        <p-tabpanel value="3">
+        <p-tabpanel value="admin">
           <div class="tab-content">
             <p-table
               [columns]="admin_parameter_cols()"
               [value]="admin_parameters()"
               selectionMode="single"
-              styleClass="shng-outer-sticky-head"
+              styleClass="shng-outer-sticky-head shng-parameters"
             >
               <ng-template pTemplate="header" let-columns>
                 <tr>
@@ -275,13 +273,13 @@
           </div>
         </p-tabpanel>
 
-        <p-tabpanel value="4">
+        <p-tabpanel value="mqtt">
           <div class="tab-content">
             <p-table
               [columns]="mqtt_parameter_cols()"
               [value]="mqtt_parameters()"
               selectionMode="single"
-              styleClass="shng-outer-sticky-head"
+              styleClass="shng-outer-sticky-head shng-parameters"
             >
               <ng-template pTemplate="header" let-columns>
                 <tr>
@@ -321,7 +319,7 @@
       </p-tabpanels>
     </p-tabs>
   </div>
-  <div class="body-footer">
+  <div class="body-footer" [class.restart-needed]="restart_core_button()">
     @if (dialog_readonly === false && restart_core_button()) {
       <a class="shng-text-sm">{{ 'RESTART FOR CHANGES' | translate }}</a>
     }
@@ -341,6 +339,7 @@
       label="{{ (appConfig.restartStopsOnly ? 'BUTTON.QUIT_SHNG_INTERACTIVE' : 'BUTTON.RESTART_SHNG') | translate }}"
     ></button>
     <button
+      *appHeaderActions
       pButton
       type="button"
       tabindex="1"
@@ -349,7 +348,8 @@
       [disabled]="!data_changed()"
       (click)="saveSettings()"
       icon="fas fa-check"
-      label="{{ 'BUTTON.SAVE_SETTINGS' | translate }}"
+      class="shng-keep-label"
+      label="{{ (phone() ? 'BUTTON.SAVE' : 'BUTTON.SAVE_SETTINGS') | translate }}"
       severity="primary"
     ></button>
   </div>
@@ -462,6 +462,7 @@
   -->
 
 <p-dialog
+  fullScreenOnPhone
   header=""
   [(visible)]="pwd_change_dialog_display"
   (dialogSubmit)="change_password($event)"
@@ -487,7 +488,8 @@
     <p-message severity="error" [text]="'SYSTEM.NEWPWDS_DIFFER' | translate"></p-message>
   }
 
-  <table>
+  <p style="text-align: left" class="shng-text-sm">{{ 'SYSTEM.REMEMBER TO SAVE CHANGES' | translate }}</p>
+  <table class="shng-stacked">
     @if (pwd_hash_old !== null) {
       <tr>
         <td style="padding-right: 10px">{{ 'SYSTEM.OLD_PASSWORD' | translate }}</td>
@@ -544,12 +546,12 @@
   </table>
 
   <ng-template pTemplate="footer">
-    <p style="text-align: left" class="shng-text-sm">{{ 'SYSTEM.REMEMBER TO SAVE CHANGES' | translate }}</p>
     <button
       pButton
       type="button"
       icon="pi pi-times"
       (click)="pwd_change_dialog_display = false"
+      class="shng-cancel"
       label="{{ 'BUTTON.ABORT' | translate }}"
       severity="secondary"
     ></button>

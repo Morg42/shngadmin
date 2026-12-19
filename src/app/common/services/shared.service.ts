@@ -15,9 +15,8 @@ export class SharedService {
 
   /** Persists the monitored-item list across item-tree component navigation
    *  AND across full page reloads (item paths only - see loadMonitoredPaths).
-   *  Stored here because StreamService is component-scoped. A signal
-   *  so item-tree's live table stays reactive under OnPush without a manual
-   *  ping subscription - every update publishes a new array reference. */
+   *  A signal so item-tree's live table stays reactive under OnPush without a
+   *  manual ping subscription - every update publishes a new array reference. */
   public readonly monitoredItemsList = signal<[string, Record<string, unknown>][]>(
     SharedService.loadMonitoredPaths(),
   );
@@ -26,8 +25,8 @@ export class SharedService {
     this.log.log('SharedService constructor called');
 
     // Persist paths only, not the live data - a stale cached value would be
-    // misleading, and item-tree already re-fetches fresh data on (re)connect
-    // for every path found here (see ItemTreeComponent.ngOnInit).
+    // misleading, and ItemTreeComponent gets the current state of every path
+    // found here from the stream and, if that is unavailable, from the REST API.
     effect(() => {
       const paths = this.monitoredItemsList().map(([path]) => path);
       try {

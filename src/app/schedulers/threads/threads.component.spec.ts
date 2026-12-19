@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
@@ -58,7 +59,7 @@ describe('ThreadsComponent', () => {
       schemas: [NO_ERRORS_SCHEMA],
     })
       .overrideComponent(ThreadsComponent, {
-        set: { imports: [TranslatePipe], schemas: [NO_ERRORS_SCHEMA] },
+        set: { imports: [NgTemplateOutlet, TranslatePipe], schemas: [NO_ERRORS_SCHEMA] },
       })
       .compileComponents();
 

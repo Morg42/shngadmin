@@ -1,6 +1,6 @@
 <div class="shngbody">
   <div class="shng-page-header">{{ 'MENU.THREADS' | translate }}</div>
-  <div class="button-toolbar">
+  <div *appHeaderActions class="button-toolbar">
     <div class="button-toolbar-left">
       <button
         pButton
@@ -13,89 +13,102 @@
     </div>
   </div>
   <div class="body-content">
-    <table class="table table-striped table-hover shng-list-table">
-      <thead>
-        <tr class="shng_heading">
-          <th class="sortable-th" (click)="sortBy('name')">
-            {{ 'THREADS.THREAD' | translate }} ({{ 'THREADS.TOTAL' | translate }}: {{ threads_count() }})
-            @if (sortField() === 'name') {
-              <span class="sort-indicator">{{ sortOrder() === 1 ? '▲' : '▼' }}</span>
-            }
-          </th>
-          <th>{{ 'THREADS.TYPE' | translate }}</th>
-          <th>{{ 'THREADS.RUNTIME' | translate }}</th>
-          <th class="sortable-th" (click)="sortBy('id')">
-            {{ 'THREADS.THREAD-ID' | translate }}
-            @if (sortField() === 'id') {
-              <span class="sort-indicator">{{ sortOrder() === 1 ? '▲' : '▼' }}</span>
-            }
-          </th>
-          <th class="sortable-th" (click)="sortBy('native_id')">
-            {{ 'THREADS.SYSTEM-PID' | translate }}
-            @if (sortField() === 'native_id') {
-              <span class="sort-indicator">{{ sortOrder() === 1 ? '▲' : '▼' }}</span>
-            }
-          </th>
-          <th class="sortable-th" (click)="sortBy('alive')">
-            {{ 'THREADS.ACTIVE' | translate }}
-            @if (sortField() === 'alive') {
-              <span class="sort-indicator">{{ sortOrder() === 1 ? '▲' : '▼' }}</span>
-            }
-          </th>
-          <th></th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (thread of threadsList(); track thread.id) {
-          <tr>
-            <td class="py-1">{{ thread.name }}</td>
-            <td class="py-1">{{ thread.task?.type }}</td>
-            <td class="py-1">
-              @if (thread.task) {
-                <span class="task-runtime" [class.shng-status-warning]="thread.task.overdue">{{
-                  formatRuntime(thread.task.runtime)
-                }}</span>
-                @if (thread.task.cancel_requested !== null) {
-                  <div class="cancel-state small">
-                    {{ 'THREADS.CANCEL_PENDING' | translate: { count: thread.task.cancel_requests } }}
-                  </div>
-                }
+    @if (phone()) {
+      <app-record-list [groups]="recordGroups()">
+        <ng-template #recordActions let-id>
+          <ng-container [ngTemplateOutlet]="taskButtons" [ngTemplateOutletContext]="{ $implicit: threadOf(id) }" />
+        </ng-template>
+      </app-record-list>
+    } @else {
+      <table class="table table-striped table-hover shng-list-table">
+        <thead>
+          <tr class="shng_heading">
+            <th class="sortable-th" (click)="sortBy('name')">
+              {{ 'THREADS.THREAD' | translate }} ({{ 'THREADS.TOTAL' | translate }}: {{ threads_count() }})
+              @if (sortField() === 'name') {
+                <span class="sort-indicator">{{ sortOrder() === 1 ? '▲' : '▼' }}</span>
               }
-            </td>
-            <td class="py-1">{{ thread.id }}</td>
-            <td class="py-1">{{ thread.native_id }}</td>
-            <td class="py-1">{{ $any(thread.alive) | translate }}</td>
-            <td class="py-1 text-nowrap" width="220px">
-              @if (thread.task) {
-                <button
-                  pButton
-                  class="stack-button"
-                  type="button"
-                  size="small"
-                  severity="secondary"
-                  label="{{ 'THREADS.STACK' | translate }}"
-                  (click)="showStack(thread)"
-                ></button>
-                @if (thread.task.cancellable) {
-                  <button
-                    pButton
-                    class="cancel-button ms-1"
-                    type="button"
-                    size="small"
-                    severity="danger"
-                    label="{{ 'THREADS.CANCEL' | translate }}"
-                    (click)="askCancel(thread)"
-                  ></button>
-                }
+            </th>
+            <th>{{ 'THREADS.TYPE' | translate }}</th>
+            <th>{{ 'THREADS.RUNTIME' | translate }}</th>
+            <th class="sortable-th" (click)="sortBy('id')">
+              {{ 'THREADS.THREAD-ID' | translate }}
+              @if (sortField() === 'id') {
+                <span class="sort-indicator">{{ sortOrder() === 1 ? '▲' : '▼' }}</span>
               }
-            </td>
+            </th>
+            <th class="sortable-th" (click)="sortBy('native_id')">
+              {{ 'THREADS.SYSTEM-PID' | translate }}
+              @if (sortField() === 'native_id') {
+                <span class="sort-indicator">{{ sortOrder() === 1 ? '▲' : '▼' }}</span>
+              }
+            </th>
+            <th class="sortable-th" (click)="sortBy('alive')">
+              {{ 'THREADS.ACTIVE' | translate }}
+              @if (sortField() === 'alive') {
+                <span class="sort-indicator">{{ sortOrder() === 1 ? '▲' : '▼' }}</span>
+              }
+            </th>
+            <th></th>
           </tr>
-        }
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          @for (thread of threadsList(); track thread.id) {
+            <tr>
+              <td class="py-1">{{ thread.name }}</td>
+              <td class="py-1">{{ thread.task?.type }}</td>
+              <td class="py-1">
+                @if (thread.task) {
+                  <span class="task-runtime" [class.shng-status-warning]="thread.task.overdue">{{
+                    formatRuntime(thread.task.runtime)
+                  }}</span>
+                  @if (thread.task.cancel_requested !== null) {
+                    <div class="cancel-state small">
+                      {{ 'THREADS.CANCEL_PENDING' | translate: { count: thread.task.cancel_requests } }}
+                    </div>
+                  }
+                }
+              </td>
+              <td class="py-1">{{ thread.id }}</td>
+              <td class="py-1">{{ thread.native_id }}</td>
+              <td class="py-1">{{ $any(thread.alive) | translate }}</td>
+              <td class="py-1 text-nowrap" width="220px">
+                <ng-container [ngTemplateOutlet]="taskButtons" [ngTemplateOutletContext]="{ $implicit: thread }" />
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
   </div>
 
+  <ng-template #taskButtons let-thread>
+    @if (thread?.task) {
+      <button
+        pButton
+        class="stack-button"
+        type="button"
+        size="small"
+        severity="secondary"
+        label="{{ 'THREADS.STACK' | translate }}"
+        (click)="showStack(thread)"
+      ></button>
+      @if (thread.task?.cancellable) {
+        <button
+          pButton
+          class="cancel-button ms-1"
+          type="button"
+          size="small"
+          severity="danger"
+          label="{{ 'THREADS.CANCEL' | translate }}"
+          (click)="askCancel(thread)"
+        ></button>
+      }
+    }
+  </ng-template>
+
   <p-dialog
+    fullScreenOnPhone
     [header]="stackThreadName()"
     [visible]="stackVisible()"
     (visibleChange)="stackVisible.set($event)"

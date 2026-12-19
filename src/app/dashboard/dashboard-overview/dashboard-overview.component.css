@@ -1,5 +1,5 @@
 .shngbody {
-  height: calc(100vh - var(--navbar-height));
+  height: calc(100dvh - var(--navbar-height));
   width: 100%;
   margin: 0;
   padding: 0 var(--page-padding) var(--page-padding) var(--page-padding);

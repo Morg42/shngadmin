@@ -7,12 +7,15 @@ import {
   inject,
   OnDestroy,
   OnInit,
+  Signal,
   signal,
 } from '@angular/core';
 import { Title } from '@angular/platform-browser';
+import { UrlTabsDirective } from '../../common/directives/url-tabs.directive';
 import { AppConfigService } from '../../common/services/app-config.service';
+import { PAGE_TABS } from '../../navigation';
 
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 
 import { faCheckCircle } from '@fortawesome/free-solid-svg-icons';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
@@ -29,25 +32,35 @@ import { ProgressSpinner } from 'primeng/progressspinner';
 import { Ripple } from 'primeng/ripple';
 import { Tab, TabList, TabPanel, TabPanels, Tabs } from 'primeng/tabs';
 import { APP_NAME, APP_VERSION, APP_VERSION_DETAIL, APP_VERSION_REF } from '../../app.component';
+import { RecordListComponent } from '../../common/components/record-list/record-list.component';
 import { PypiInfo } from '../../common/models/pypi-info';
+import { SeriesEntry } from '../../common/models/stream-topic';
 import { SystemInfo } from '../../common/models/system-info';
 import { LogService } from '../../common/services/log.service';
 import { ServerApiService } from '../../common/services/server-api.service';
 import { SharedService } from '../../common/services/shared.service';
 import { StreamService } from '../../common/services/stream.service';
+import { ViewportService } from '../../common/services/viewport.service';
 import {
   addressListText,
   groupAddressesByInterface,
   splitDockerGroups,
 } from '../../common/utils/address.utils';
+import { injectTranslate } from '../../common/utils/translate.utils';
+import { pypiRecordGroups } from './pypi-records';
+
+/** Converts the values of a series from bytes to MByte. */
+const inMegabytes = (series: SeriesEntry[]): SeriesEntry[] =>
+  series.map(([time, bytes, label]) => [time, bytes / 1000 / 1000, label]);
 
 @Component({
   selector: 'app-system',
   templateUrl: './system.component.html',
   styleUrls: ['./system.component.css'],
-  providers: [StreamService],
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    UrlTabsDirective,
+    RecordListComponent,
     Bind,
     Tabs,
     TabList,
@@ -64,6 +77,7 @@ import {
   ],
 })
 export class SystemComponent implements OnDestroy, OnInit {
+  readonly tabs = PAGE_TABS.systemProperties;
   private readonly destroyRef = inject(DestroyRef);
   private http = inject(HttpClient);
   private serverApi = inject(ServerApiService);
@@ -87,6 +101,10 @@ export class SystemComponent implements OnDestroy, OnInit {
     splitDockerGroups(groupAddressesByInterface(this.systeminfo().addresses ?? [])),
   );
   readonly pypiinfo = signal<PypiInfo[]>([]);
+  readonly phone = inject(ViewportService).phone;
+  private readonly translateKey = injectTranslate();
+  /** Packages as phones show them. */
+  readonly pypiGroups = computed(() => pypiRecordGroups(this.pypiinfo(), this.translateKey()));
   reqinfodisplay!: Record<string, string>;
   readonly plugincount = signal(0);
   readonly documentationcount = signal(0);
@@ -153,41 +171,59 @@ export class SystemComponent implements OnDestroy, OnInit {
     };
   }
 
+  /** Recorded values of an item over the configured period, kept up to date while the page is open. */
+  private liveSeries(item: string): Signal<SeriesEntry[]> {
+    // serverReady$, because the period comes with the server configuration
+    const series$ = this.appConfig.serverReady$.pipe(
+      take(1),
+      switchMap(() =>
+        this.streamService.watchSeries({
+          item,
+          period: this.appConfig.resourceGraphPeriod,
+          count: 100,
+        }),
+      ),
+    );
+    return toSignal(series$, { initialValue: [] });
+  }
+
+  private readonly systemLoad = this.liveSeries('env.system.load');
+  private readonly systemMemory = this.liveSeries('env.system.memory.used');
+  private readonly systemSwap = this.liveSeries('env.system.swap');
+  private readonly systemDisk = this.liveSeries('env.system.diskusagepercent');
+  private readonly coreMemory = this.liveSeries('env.core.memory');
+  private readonly coreThreads = this.liveSeries('env.core.threads');
+  private readonly workerThreads = this.liveSeries('env.core.scheduler.worker_threads');
+  private readonly idleWorkerThreads = this.liveSeries('env.core.scheduler.idle_threads');
+
   readonly chartdataLoad = computed(() =>
-    this.updateChartData(
-      SystemComponent.emptyDataset('Load'),
-      this.streamService.systemload().series,
-    ),
+    this.updateChartData(SystemComponent.emptyDataset('Load'), this.systemLoad()),
   );
   readonly chartdataSystemMemory = computed(() =>
     this.updateChartData(
       SystemComponent.emptyDataset('Memory (MByte)'),
-      this.streamService.systemmemory().series,
+      inMegabytes(this.systemMemory()),
     ),
   );
   readonly chartdataSwap = computed(() =>
     this.updateChartData(
       SystemComponent.emptyDataset('Swap used (MByte)'),
-      this.streamService.systemswap().series,
+      inMegabytes(this.systemSwap()),
     ),
   );
   readonly chartdataMemory = computed(() =>
     this.updateChartData(
       SystemComponent.emptyDataset('Memory (MByte)'),
-      this.streamService.memory().series,
+      inMegabytes(this.coreMemory()),
     ),
   );
   readonly chartdataThreads = computed(() =>
-    this.updateChartData(
-      SystemComponent.emptyDataset('Threads'),
-      this.streamService.threads().series,
-    ),
+    this.updateChartData(SystemComponent.emptyDataset('Threads'), this.coreThreads()),
   );
-  /** Two source signals, one chart - the old combineLatest becomes a plain
-   *  computed reading both. Active workers = started minus idle. */
+  /** Two series, one chart. Active workers = started minus idle. */
   readonly chartdataWorkerThreads = computed(() => {
-    const workerSeries = this.streamService.workerThreads().series;
-    const idleSeries = this.streamService.idleWorkerThreads().series;
+    const workerSeries = this.workerThreads();
+    const idleSeries = this.idleWorkerThreads();
     const len = Math.min(workerSeries.length, idleSeries.length);
     const activeSeries: [number, number, { time: string }][] = [];
     for (let i = 0; i < len; i++) {
@@ -204,10 +240,7 @@ export class SystemComponent implements OnDestroy, OnInit {
     );
   });
   readonly chartdataDisk = computed(() =>
-    this.updateChartData(
-      SystemComponent.emptyDataset('% disc usage'),
-      this.streamService.disk().series,
-    ),
+    this.updateChartData(SystemComponent.emptyDataset('% disc usage'), this.systemDisk()),
   );
 
   appName = APP_NAME;
@@ -227,7 +260,6 @@ export class SystemComponent implements OnDestroy, OnInit {
   }
 
   ngOnDestroy(): void {
-    this.streamService.disconnect();
     this.pypiPollStop$.complete();
   }
 
@@ -253,11 +285,6 @@ export class SystemComponent implements OnDestroy, OnInit {
 
     // PyPI data is fetched on demand when the user opens the PyPI tab.
 
-    // -----------------------------------
-    // Initialize info for the graph-tab
-    //
-    this.initCharts();
-
     this.http
       .get('assets/3rdpartylicenses.txt', { responseType: 'text' })
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -276,7 +303,7 @@ export class SystemComponent implements OnDestroy, OnInit {
   // -----------------------------------
   //
   onTabChange(value: string | number | undefined) {
-    if (String(value) === '2') {
+    if (value === 'pypi') {
       this.startPypiPoll();
     } else {
       this.pypiPollStop$.next();
@@ -369,27 +396,6 @@ export class SystemComponent implements OnDestroy, OnInit {
   // methods for the graph tab
   // -----------------------------------
   //
-  initCharts() {
-    this.log.log('initCharts()');
-
-    // Defer the stream connection until server config is available.
-    // getServerBasicinfo() (APP_INITIALIZER) does not return websocket_port,
-    // so wsPort is '' until getServerinfo() completes from TopNavigationComponent.
-    // serverReady$ emits once wsPort becomes non-empty, which is also a safe
-    // moment to open the stream and start requesting chart series data.
-    this.appConfig.serverReady$.pipe(take(1), takeUntilDestroyed(this.destroyRef)).subscribe(() => {
-      const period = this.appConfig.resourceGraphPeriod;
-      this.streamService.connect();
-      this.streamService.getSeriesLoad(period);
-      this.streamService.getSeriesSystemMemory(period);
-      this.streamService.getSeriesSwap(period);
-      this.streamService.getSeriesMemory(period);
-      this.streamService.getSeriesThreads(period);
-      this.streamService.getSeriesWorkerThreads(period);
-      this.streamService.getSeriesDisk(period);
-    });
-  }
-
   updateChartData(
     chartdata: ChartData,
     dataseries: [number, number, { time: string }][],

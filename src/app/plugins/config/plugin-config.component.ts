@@ -9,7 +9,12 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { finalize, map, switchMap } from 'rxjs/operators';
+import { RecordListComponent } from '../../common/components/record-list/record-list.component';
+import { HeaderActionsDirective } from '../../common/directives/header-actions.directive';
+import { RecordGroup } from '../../common/models/record-list';
 import { AppConfigService } from '../../common/services/app-config.service';
+import { ViewportService } from '../../common/services/viewport.service';
+import { pluginConfigRecord } from './plugin-config-records';
 
 import {
   faCircle,
@@ -25,7 +30,7 @@ import { MessageService } from 'primeng/api';
 import { LogService } from '../../common/services/log.service';
 import { PluginsApiService } from '../../common/services/plugins-api.service';
 import { SharedService } from '../../common/services/shared.service';
-import { rebuildOnLangChange } from '../../common/utils/translate.utils';
+import { injectTranslate, rebuildOnLangChange } from '../../common/utils/translate.utils';
 
 import { NgOptimizedImage } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -88,6 +93,8 @@ type PluginLifecycleAction = 'load' | 'unload' | 'reload';
     FaIconComponent,
     Dialog,
     DialogKeysDirective,
+    HeaderActionsDirective,
+    RecordListComponent,
     PrimeTemplate,
     FormsModule,
     InputText,
@@ -169,6 +176,17 @@ export class PluginConfigComponent implements OnInit {
         p.desc.toLowerCase().includes(f),
     );
   });
+  protected readonly phone = inject(ViewportService).phone;
+  private readonly translateKey = injectTranslate();
+  /** Plugin sections as phones show them. */
+  protected readonly recordGroups = computed<RecordGroup[]>(() => [
+    { records: this.filteredPlugins().map((p) => pluginConfigRecord(p, this.translateKey())) },
+  ]);
+
+  protected rowOf(confname: string): ConfiguredPlugin | undefined {
+    return this.configuredplugins().find((plugin) => plugin.confname === confname);
+  }
+
   pluginconflist!: PluginsConfig;
 
   // display modal edit dialog
@@ -340,6 +358,8 @@ export class PluginConfigComponent implements OnInit {
     if (this.rowclicked_foredit) {
       this.rowclicked_foredit.enabled = result.enabled;
       this.rowclicked_foredit.instance = result.instance;
+      // The row was changed in place: a new array makes the list show it.
+      this.rawConfiguredplugins.update((plugins) => [...plugins]);
     }
   }
 

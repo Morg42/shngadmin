@@ -4,7 +4,7 @@
 
 /* Outer page shell — flex column so the tab area fills the remaining height */
 .shngbody {
-  height: calc(100vh - var(--navbar-height));
+  height: calc(100dvh - var(--navbar-height));
   overflow: hidden;
   margin: 0;
   padding: 0 var(--page-padding) var(--page-padding) var(--page-padding);
@@ -76,7 +76,7 @@ p-tabs {
 
   display: grid;
   grid-template-columns: 110px minmax(140px, 280px) 1fr;
-  grid-auto-rows: minmax(50px, max-content);
+  grid-auto-rows: max-content;
 }
 
 .info-footer {
@@ -197,7 +197,8 @@ p-tabs {
 
   display: grid;
   grid-template-rows: 50px 1fr 10px;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(930px, 1fr); /* header and content scroll sideways together */
+  overflow-x: auto;
 
   grid-template-areas:
     'header'
@@ -220,13 +221,8 @@ p-tabs {
   grid-area: content;
   width: 100%;
   padding-left: 5px;
-
-  display: grid;
   overflow-x: hidden;
   overflow-y: scroll;
-  grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
-  grid-auto-rows: 280px;
-  justify-items: center;
 }
 
 .pypi-footer {
@@ -286,4 +282,52 @@ p-tabs {
 .docker-addresses summary {
   cursor: pointer;
   color: var(--text-muted);
+}
+
+/* Waiting for PyPI: in the free part of the tab bar, on phones a line above the packages */
+.pypi-pending {
+  position: absolute;
+  top: 0;
+  right: 1rem;
+  z-index: 4;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: var(--font-size-base);
+}
+@media (max-width: 600px) {
+  .pypi-pending {
+    position: static;
+    height: auto;
+    padding: 6px var(--page-padding);
+  }
+}
+
+/* Phones: label above value, no icons; same look as .shng-properties */
+@media (max-width: 600px) {
+  .info-header,
+  .info-content > span:nth-child(3n + 1) {
+    display: none;
+  }
+  .shngsysinfo {
+    grid-template-rows: 0 1fr 0;
+  }
+  .info-content {
+    display: block;
+    padding: 0;
+  }
+  .info-content > span {
+    display: block;
+    min-height: 0;
+    padding: 0 var(--page-padding) 10px;
+    background: none !important; /* the stripes are for three columns */
+    overflow-wrap: anywhere;
+  }
+  .info-content > span:nth-child(3n + 2) {
+    padding: 10px var(--page-padding) 0;
+    border: 0;
+    font-size: var(--font-size-sm);
+    color: var(--text-muted);
+  }
 }

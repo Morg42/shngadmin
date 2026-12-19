@@ -8,7 +8,7 @@
   margin-bottom: var(--page-padding);
   display: flex;
   flex-direction: column;
-  height: calc(100vh - var(--navbar-height) - var(--page-padding));
+  height: calc(100dvh - var(--navbar-height) - var(--page-padding));
   min-height: 400px; /* prevent collapse on short viewports; viewport scrollbar handles the rest */
   overflow: hidden;
 }
@@ -51,14 +51,8 @@
   gap: 6px;
 }
 
-/* Slot wrapper as flex row: caller's margin-left:auto right-aligns the buttons, a filename label stays left. */
-:host ::ng-deep .file-editor-buttons-right > * {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
+.file-editor-label {
+  margin-right: auto;
 }
 
 .file-editor-list {
@@ -68,6 +62,8 @@
   margin-top: 20px;
   overflow: hidden;
   min-height: 0;
+  display: flex;
+  flex-direction: column;
 }
 
 .file-editor-content {
@@ -81,17 +77,24 @@
   overflow: hidden; /* bound the cell so height:100% children resolve correctly */
 }
 
-/* Slot wrappers projected into the list and content cells must fill their grid cell. */
-/* ::ng-deep is required because projected content belongs to the host component's view. */
-:host ::ng-deep .file-editor-list > * {
-  height: 100%;
+.file-editor-list-header {
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 6px;
 }
 
-/* Last child inside the filelist wrapper (the p-listbox element) fills remaining height.
-   Also establish it as a flex column so the chain continues through PrimeNG's internals. */
-:host ::ng-deep .file-editor-list > * > :last-child {
+.file-editor-list-title {
+  margin-left: 5px;
+  color: var(--text-muted);
+}
+
+.file-editor-list-title i {
+  color: var(--text-caption);
+}
+
+.file-editor-list p-listbox {
   flex: 1;
   min-height: 0;
   display: flex;
@@ -115,12 +118,42 @@
   max-height: none !important;
 }
 
-/* Editor slot wrapper fills the content cell */
-:host ::ng-deep .file-editor-content > * {
+/* The code editor fills its cell */
+.file-editor-content ::ng-deep app-code-editor {
   height: 100%;
 }
 
-/* First child inside the editor wrapper (the code editor) fills the wrapper */
-:host ::ng-deep .file-editor-content > * > :first-child {
-  height: 100%;
+/* Phone: the list fills the page, the editor is the page of a file */
+@media (max-width: 600px) {
+  .file-editor-outer {
+    min-height: 0;
+    margin: 0;
+    height: calc(100dvh - var(--navbar-height));
+  }
+  .file-editor-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .file-editor-list {
+    margin-top: 0;
+  }
+  app-record-list {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .file-editor-page {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+  }
+  /* hint of the host below the editor */
+  .file-editor-page ::ng-deep app-code-editor ~ a {
+    padding: 4px var(--page-padding);
+    font-size: var(--font-size-sm);
+  }
+  .file-editor-page ::ng-deep app-code-editor {
+    flex: 1;
+    min-height: 0;
+  }
 }

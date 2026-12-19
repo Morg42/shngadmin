@@ -1,68 +1,72 @@
-import { HttpErrorResponse } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   DestroyRef,
+  effect,
   inject,
-  OnDestroy,
   OnInit,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
+import { ListDetailLayoutComponent } from '../../common/components/list-detail-layout/list-detail-layout.component';
+import { HeaderActionsDirective } from '../../common/directives/header-actions.directive';
+import { UrlTabsDirective } from '../../common/directives/url-tabs.directive';
 import { AppConfigService } from '../../common/services/app-config.service';
 import { AttributeCatalogService } from '../../common/services/attribute-catalog.service';
+import { PAGE_TABS } from '../../navigation';
 import { ItemSyncDialogComponent } from '../item-sync-dialog/item-sync-dialog.component';
 import { CreateItemDialogComponent } from './create-item-dialog/create-item-dialog.component';
 import { DeleteItemDialogComponent } from './delete-item-dialog/delete-item-dialog.component';
 import { EditItemDialogComponent } from './edit-item-dialog/edit-item-dialog.component';
+import { ItemDetailComponent } from './item-detail/item-detail.component';
 import { RenameItemDialogComponent } from './rename-item-dialog/rename-item-dialog.component';
 
-import { TranslateDirective, TranslatePipe, TranslateService } from '@ngx-translate/core';
-
-import { faSearch } from '@fortawesome/free-solid-svg-icons';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 
 import { MenuItem, PrimeTemplate, TreeNode } from 'primeng/api';
-import { TreeNodeSelectEvent } from 'primeng/tree';
+import { TreeNodeSelectEvent, TreeNodeUnSelectEvent } from 'primeng/tree';
 
 import { ItemDetails } from '../../common/models/item-details';
 import { ItemTree, ItemTreeSortMode } from '../../common/models/item-tree';
+import { ItemState } from '../../common/models/stream-topic';
 import { ItemsApiService } from '../../common/services/items-api.service';
 import { LogService } from '../../common/services/log.service';
 import { SharedService } from '../../common/services/shared.service';
 import { StreamService } from '../../common/services/stream.service';
 import { UserPreferencesService } from '../../common/services/user-preferences.service';
+import { ViewportService } from '../../common/services/viewport.service';
 
 import { NgTemplateOutlet } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { Title } from '@angular/platform-browser';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { Bind } from 'primeng/bind';
 import { ButtonDirective } from 'primeng/button';
-import { Dialog } from 'primeng/dialog';
 import { Menu } from 'primeng/menu';
 import { Ripple } from 'primeng/ripple';
 import { Tab, TabList, TabPanel, TabPanels, Tabs } from 'primeng/tabs';
-import { Textarea } from 'primeng/textarea';
 import { ToggleSwitch } from 'primeng/toggleswitch';
 import { Tooltip } from 'primeng/tooltip';
 import { Tree } from 'primeng/tree';
-import { take } from 'rxjs/operators';
-import { DialogKeysDirective } from '../../common/directives/dialog-keys.directive';
-import { rebuildOnLangChange } from '../../common/utils/translate.utils';
-import { itemOperationErrorMessage } from './item-operation-error.utils';
+import { Subscription } from 'rxjs';
+import { RecordListComponent } from '../../common/components/record-list/record-list.component';
+import { RecordGroup } from '../../common/models/record-list';
+import { injectTranslate, rebuildOnLangChange } from '../../common/utils/translate.utils';
 import { findAndExpandNodeByPath } from './item-tree-path.utils';
 import { LoadOrderedTreeNode, markLoadOrder, sortTree } from './item-tree-sort.utils';
-
-type MonitoredItem = [string, Record<string, unknown>];
+import { MonitoredItem, monitoredItemRecord } from './monitored-item-records';
 
 @Component({
   selector: 'app-items',
   templateUrl: 'item-tree.component.html',
   styleUrls: ['item-tree.component.css'],
-  providers: [StreamService],
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    HeaderActionsDirective,
+    UrlTabsDirective,
     Bind,
     Tabs,
     TabList,
@@ -71,19 +75,17 @@ type MonitoredItem = [string, Record<string, unknown>];
     TabPanels,
     TabPanel,
     ButtonDirective,
-    Dialog,
-    DialogKeysDirective,
-    TranslateDirective,
     Tooltip,
     Tree,
     PrimeTemplate,
     ToggleSwitch,
-    Textarea,
     FormsModule,
-    RouterLink,
     NgTemplateOutlet,
+    RecordListComponent,
     TranslatePipe,
     CreateItemDialogComponent,
+    ItemDetailComponent,
+    ListDetailLayoutComponent,
     EditItemDialogComponent,
     RenameItemDialogComponent,
     DeleteItemDialogComponent,
@@ -91,7 +93,10 @@ type MonitoredItem = [string, Record<string, unknown>];
     Menu,
   ],
 })
-export class ItemTreeComponent implements OnDestroy, OnInit {
+export class ItemTreeComponent implements OnInit {
+  readonly tabs = PAGE_TABS.items;
+  /** Id of the shown tab. */
+  protected readonly activeTab = signal<string | number | undefined>(this.tabs[0].id);
   /** Called imperatively from itemActionsMenuItems' Edit/Rename/Copy
    *  commands - see EditItemDialogComponent.open()'s doc comment for why.
    *  renameItemDialog is also read directly from the template, for the
@@ -101,12 +106,19 @@ export class ItemTreeComponent implements OnDestroy, OnInit {
   private readonly editItemDialog = viewChild(EditItemDialogComponent);
   readonly renameItemDialog = viewChild(RenameItemDialogComponent);
   private readonly deleteItemDialog = viewChild(DeleteItemDialogComponent);
-
-  faSearch = faSearch;
+  private readonly syncItemsDialog = viewChild(ItemSyncDialogComponent);
+  readonly phone = inject(ViewportService).phone;
 
   readonly itemcount = signal(0);
   readonly itemdetails = signal<ItemDetails>(<ItemDetails>{});
   readonly itemdetailsloaded = signal(false);
+  /** Whether the details cover the tree on phones. */
+  readonly detailOpen = signal(false);
+  /** Deep link to the shown item, see the `select` parameter in ngOnInit(). */
+  readonly detailQuery = computed(() => {
+    const path = this.itemdetails().path;
+    return path ? '?select=' + encodeURIComponent(path) : '';
+  });
 
   /** Bound to <app-create-item-dialog>'s [(visible)] - everything else about
    *  the create-item flow (fields, validation, submission) is self-contained
@@ -132,13 +144,35 @@ export class ItemTreeComponent implements OnDestroy, OnInit {
    *  self-contained there now. */
   readonly deleteItem_display = signal(false);
 
-  /** Delegate to SharedService (true root singleton) so the list survives
-   *  navigation — StreamService is component-scoped and gets destroyed.
+  /** Delegate to SharedService so the list survives navigation.
    *  monitoredItemsList is a signal, so reading it here (from a getter invoked
    *  during template evaluation) keeps this reactive under OnPush. */
   get monitoredItems(): MonitoredItem[] {
     return this.shared.monitoredItemsList();
   }
+
+  /** Paths of the monitored items; unchanged as long as only their data changes. */
+  private readonly monitoredPaths = computed(
+    () => this.shared.monitoredItemsList().map(([path]) => path),
+    { equal: (a, b) => a.length === b.length && a.every((path, i) => path === b[i]) },
+  );
+  /** Stream subscriptions of the monitored items by path. */
+  private readonly monitorSubscriptions = new Map<string, Subscription>();
+
+  private readonly router = inject(Router);
+  private readonly translateKey = injectTranslate();
+  /** Monitored items as phones show them. */
+  protected readonly monitoredRecords = computed<RecordGroup[]>(() => [
+    {
+      records: this.shared
+        .monitoredItemsList()
+        .map((item) =>
+          monitoredItemRecord(item, this.translateKey(), (time) =>
+            this.shared.displayDateTime(time),
+          ),
+        ),
+    },
+  ]);
 
   /** Item tree as the server sent it, each node stamped with its load position. */
   filesTree0: LoadOrderedTreeNode[] = [];
@@ -146,22 +180,8 @@ export class ItemTreeComponent implements OnDestroy, OnInit {
   readonly searchStart_param = signal<object>({});
   readonly treeIsFiltered = signal(false);
   selectedFile!: TreeNode;
-  /** Average rendered row height (px) of a .p-tree-node-content, used
-   *  by [virtualScrollItemSize] to compute how many rows fit in the
-   *  viewport — measured at the default font size; rows don't wrap, so
-   *  it stays accurate across the responsive font-size breakpoints too. */
-  readonly treeVirtualScrollItemSize = 18;
-
-  item_val!: { value: unknown };
-  alertText = '';
-
-  Object = Object;
-  JSON = JSON;
-
-  readonly update_age = signal('');
-  readonly change_age = signal('');
-  readonly previous_update_age = signal('');
-  readonly previous_change_age = signal('');
+  /** Height (px) of a row, which virtual scrolling also uses to compute how many rows fit. */
+  protected readonly treeRowHeight = computed(() => (this.phone() ? 25 : 18));
 
   private readonly destroyRef = inject(DestroyRef);
   private itemsApi = inject(ItemsApiService);
@@ -174,11 +194,18 @@ export class ItemTreeComponent implements OnDestroy, OnInit {
   private readonly log = inject(LogService);
   private readonly route = inject(ActivatedRoute);
   private readonly userPreferences = inject(UserPreferencesService);
+  private readonly viewport = inject(ViewportService);
 
   /** Sibling order of the tree view, remembered across page loads. */
   readonly treeSortMode = signal<ItemTreeSortMode>(this.userPreferences.itemTreeSortMode);
 
-  showItemAlert = false;
+  constructor() {
+    effect(() => {
+      const paths = new Set(this.monitoredPaths());
+      untracked(() => this.syncMonitorSubscriptions(paths));
+    });
+    this.destroyRef.onDestroy(() => this.syncMonitorSubscriptions(new Set()));
+  }
 
   static htmlDecode(input: string): string {
     if (!input) return '';
@@ -197,18 +224,7 @@ export class ItemTreeComponent implements OnDestroy, OnInit {
     this.setTitle(this.translate.instant('ITEMS.ITEMS'));
     this.getItemtree(this.route.snapshot.queryParamMap.get('select') ?? undefined);
     this.attributeCatalogService.loadAttributeCatalog();
-
-    // Defer the stream connection until server config is available (same reasoning as system.component).
-    this.appConfig.serverReady$.pipe(take(1), takeUntilDestroyed(this.destroyRef)).subscribe(() => {
-      this.streamService.connect();
-      // Re-register monitored items that survived navigation or a reload
-      // (SharedService restores paths from localStorage - see its comment).
-      if (this.monitoredItems.length > 0) {
-        const monitoredDataFunction = this.monitoredDataFunction.bind(this);
-        this.streamService.getMonitoredItems(this.monitoredItems, monitoredDataFunction);
-        this.fetchDataForEmptyMonitoredItems();
-      }
-    });
+    this.fetchMissingMonitoredData();
 
     // Only build eagerly if the initial translation file has already
     // loaded (same guard as top-navigation's loggedIn$ handler) - otherwise
@@ -220,44 +236,22 @@ export class ItemTreeComponent implements OnDestroy, OnInit {
     rebuildOnLangChange(this.translate, this.destroyRef, () => this.buildItemActionsMenu());
   }
 
-  /** Items restored from localStorage start with an empty data placeholder -
-   *  the stream only pushes a fresh value on the item's NEXT change,
-   *  which could be a long wait for a rarely-changing item, so fetch each
-   *  placeholder's current details right away instead of leaving it blank. */
-  private fetchDataForEmptyMonitoredItems() {
-    for (const [path, data] of this.monitoredItems) {
-      if (Object.keys(data).length > 0) continue;
-      this.itemsApi
-        .getItemDetails(path)
-        .pipe(takeUntilDestroyed(this.destroyRef))
-        .subscribe((response) => {
-          const details = (response as ItemDetails[])[0];
-          if (!details) return;
-          this.applyMonitoredDataUpdates(
-            new Map([
-              [
-                path,
-                {
-                  value: details.value,
-                  last_update: details.last_update,
-                  last_change: details.last_change,
-                  last_update_by: details.updated_by,
-                  last_change_by: details.changed_by,
-                },
-              ],
-            ]),
-          );
-        });
+  /** Subscribes the monitored items that are not yet subscribed, and releases those no longer monitored. */
+  private syncMonitorSubscriptions(paths: ReadonlySet<string>) {
+    for (const [path, subscription] of this.monitorSubscriptions) {
+      if (paths.has(path)) continue;
+      subscription.unsubscribe();
+      this.monitorSubscriptions.delete(path);
     }
-  }
-
-  closeAlert(item_oldvalue: unknown) {
-    this.item_val.value = item_oldvalue;
-    this.showItemAlert = false;
-  }
-
-  ngOnDestroy(): void {
-    this.streamService.disconnect();
+    for (const path of paths) {
+      if (this.monitorSubscriptions.has(path)) continue;
+      this.monitorSubscriptions.set(
+        path,
+        this.streamService
+          .watchItem({ path })
+          .subscribe((state) => this.showMonitoredState(path, state)),
+      );
+    }
   }
 
   /** Rebuilding filteredTree (via structuredClone in filterNodes()) creates new
@@ -289,6 +283,12 @@ export class ItemTreeComponent implements OnDestroy, OnInit {
       });
   }
 
+  /** Leaves the monitored items and shows an item in the tree. */
+  protected async showItem(path: string): Promise<void> {
+    await this.router.navigate(['/items']);
+    this.selectNodeByPath(path);
+  }
+
   private selectNodeByPath(path: string) {
     const node = findAndExpandNodeByPath(
       this.filteredTree() as (TreeNode & { path: string })[],
@@ -296,69 +296,9 @@ export class ItemTreeComponent implements OnDestroy, OnInit {
     );
     if (node) {
       this.selectedFile = node;
+      this.detailOpen.set(true);
       this.getDetails(path);
     }
-  }
-
-  updateValue(
-    item_path: string,
-    item_value: boolean | string | { value: string | number | null },
-    item_type: string,
-    item_oldvalue: unknown,
-  ) {
-    this.log.log('ItemTreeComponent.updateValue:');
-    this.log.log({ item_path }, { item_value });
-
-    if (typeof item_value === 'boolean') {
-      const strValue = item_value.toString();
-      this.log.log('--> updateValue (bool): ' + strValue);
-      this.sendValue(item_path, strValue, { value: strValue });
-      return;
-    }
-
-    if (typeof item_value === 'string') {
-      this.log.log('--> updateValue (string): ' + item_value);
-      this.sendValue(item_path, item_value, { value: item_value });
-      return;
-    }
-
-    if (item_type === 'num' || item_type === 'scene') {
-      const numVal = Number(item_value.value);
-      if (isNaN(numVal)) {
-        this.item_val = item_value;
-        this.alertText = this.translate.instant('ITEMS.ALERT.NOT NUMERIC');
-        this.showItemAlert = true;
-        return;
-      }
-      if (item_type === 'scene' && (numVal < 0 || numVal > 63)) {
-        this.item_val = item_value;
-        this.alertText = this.translate.instant('ITEMS.ALERT.INVALID SCENE NUMBER');
-        this.showItemAlert = true;
-        return;
-      }
-    }
-    this.log.log('--> updateValue: ' + item_value.value);
-    this.sendValue(item_path, item_value.value ?? '', item_value);
-  }
-
-  /** Send *value* to the item. If the backend refuses it (e.g. 422: wrong
-   *  type, item fading), the alert shows its message with *entered*, whose
-   *  value closeAlert() resets to the item's current value. */
-  private sendValue(item_path: string, value: string | number, entered: { value: unknown }) {
-    this.itemsApi
-      .changeItemValue(item_path, value)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        error: (err: HttpErrorResponse) => {
-          this.item_val = entered;
-          this.alertText = itemOperationErrorMessage(
-            err,
-            this.translate,
-            'ITEMS.ALERT.VALUE REJECTED',
-          );
-          this.showItemAlert = true;
-        },
-      });
   }
 
   sortMonitoredItems() {
@@ -381,29 +321,47 @@ export class ItemTreeComponent implements OnDestroy, OnInit {
     return caller;
   }
 
-  /** Callback handed to StreamService.getMonitoredItems() - invoked
-   *  directly from handleResponseItem() on every 'item' stream event, so
-   *  this is the only place monitored values actually get updated. Publishes
-   *  one new array (immutable update) covering every item in the message,
-   *  rather than one signal write per item. */
-  monitoredDataFunction(raw: unknown) {
-    const data = raw as { items: MonitoredItem[] };
-    const updates = new Map<string, Record<string, unknown>>();
-    for (const [path, itemdata] of data.items) {
-      itemdata['last_update_by'] = this.remove_none(itemdata['last_update_by'] as string);
-      itemdata['last_change_by'] = this.remove_none(itemdata['last_change_by'] as string);
-      updates.set(path, itemdata);
-    }
-    this.applyMonitoredDataUpdates(updates);
+  private showMonitoredState(path: string, state: ItemState) {
+    this.setMonitoredData(path, {
+      ...state,
+      last_update_by: this.remove_none(state.last_update_by),
+      last_change_by: this.remove_none(state.last_change_by),
+    });
   }
 
-  /** Immutably patches the data half of every [path, data] entry in
-   *  shared.monitoredItemsList whose path is a key of updates, leaving
-   *  other entries untouched - shared by the stream push handler above
-   *  and the one-off details fetch for restored placeholder rows. */
-  private applyMonitoredDataUpdates(updates: Map<string, Record<string, unknown>>) {
+  /** Requests the details of the monitored items without data, so that they show
+   *  a value even while the stream is unavailable. Data of the stream wins. */
+  private fetchMissingMonitoredData() {
+    const hasNoData = ([, data]: MonitoredItem) => Object.keys(data).length === 0;
+    for (const [path] of this.shared.monitoredItemsList().filter(hasNoData)) {
+      this.itemsApi
+        .getItemDetails(path)
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe((response) => {
+          const details = (response as ItemDetails[])[0];
+          const item = this.shared.monitoredItemsList().find(([itemPath]) => itemPath === path);
+          if (!details || !item || !hasNoData(item)) return;
+          const value = ItemTreeComponent.htmlDecode(String(details.value));
+          this.setMonitoredData(path, this.monitoredData({ ...details, value }));
+        });
+    }
+  }
+
+  /** The part of the item details that the list of monitored items shows. */
+  private monitoredData(details: ItemDetails): Record<string, unknown> {
+    return {
+      value: details.value,
+      last_update: details.last_update,
+      last_change: details.last_change,
+      last_update_by: details.updated_by,
+      last_change_by: details.changed_by,
+    };
+  }
+
+  /** Replaces the data of a monitored item in the shared list; the other entries stay untouched. */
+  private setMonitoredData(path: string, data: Record<string, unknown>) {
     this.shared.monitoredItemsList.update((items) =>
-      items.map((item) => (updates.has(item[0]) ? [item[0], updates.get(item[0])!] : item)),
+      items.map((item) => (item[0] === path ? [path, data] : item)),
     );
   }
 
@@ -416,20 +374,9 @@ export class ItemTreeComponent implements OnDestroy, OnInit {
 
       // this.getDetails(path);
 
-      const details = this.itemdetails();
-      const data: Record<string, unknown> = {};
-      data['value'] = details.value;
-      data['last_update'] = details.last_update;
-      data['last_change'] = details.last_change;
-      data['last_update_by'] = details.updated_by;
-      data['last_change_by'] = details.changed_by;
-
-      const monItem: MonitoredItem = [path, data as Record<string, unknown>];
+      const monItem: MonitoredItem = [path, this.monitoredData(this.itemdetails())];
       this.shared.monitoredItemsList.update((items) => [...items, monItem]);
       this.sortMonitoredItems();
-      // bind the callback function to the context of the item-tree component
-      const monitoredDataFunction = this.monitoredDataFunction.bind(this);
-      this.streamService.getMonitoredItems(this.monitoredItems, monitoredDataFunction);
     } else {
       // stop monitoring the item — removes all entries with this path, not just the first
       this.shared.monitoredItemsList.update((items) => items.filter((item) => item[0] !== path));
@@ -485,13 +432,6 @@ export class ItemTreeComponent implements OnDestroy, OnInit {
     }
   }
 
-  /** Backend returns the source filename without extension (since shng dyn-item); display it
-   *  consistently with how filenames are shown elsewhere in the app (e.g. item-configuration). */
-  get definedInFilename(): string {
-    const filename = this.itemdetails().filename;
-    return filename && !filename.endsWith('.yaml') ? filename + '.yaml' : filename;
-  }
-
   showDetails(response?: unknown) {
     this.log.log('showDetails:');
     this.log.log({ response });
@@ -500,17 +440,8 @@ export class ItemTreeComponent implements OnDestroy, OnInit {
       const details = <ItemDetails>{};
       details.config = {};
       this.itemdetails.set(details);
-      this.update_age.set(this.shared.ageToString(0));
-      this.change_age.set(this.shared.ageToString(0));
-      this.previous_update_age.set(this.shared.ageToString(0));
-      this.previous_change_age.set(this.shared.ageToString(0));
     } else {
-      const details = response as ItemDetails;
-      this.itemdetails.set(details);
-      this.update_age.set(this.shared.ageToString(details.update_age));
-      this.change_age.set(this.shared.ageToString(details.change_age));
-      this.previous_update_age.set(this.shared.ageToString(details.previous_update_age));
-      this.previous_change_age.set(this.shared.ageToString(details.previous_change_age));
+      this.itemdetails.set(response as ItemDetails);
     }
     this.itemdetailsloaded.set(true);
   }
@@ -588,19 +519,31 @@ export class ItemTreeComponent implements OnDestroy, OnInit {
     const node = event.node as TreeNode & { path: string };
     this.log.log('Node Selected: ' + node.label);
     this.itemdetailsloaded.set(false);
+    this.detailOpen.set(true);
     this.getDetails(node.path);
   }
 
+  /** Tapping the selected node again: on phones it reopens the details the user came back from. */
+  nodeUnselect(event: TreeNodeUnSelectEvent) {
+    if (this.viewport.phone()) {
+      this.selectedFile = event.node;
+      this.nodeSelect(event);
+    }
+  }
+
   expandAll() {
-    this.filteredTree().forEach((node) => {
-      this.expandRecursive(node as TreeNode, true);
-    });
+    this.setAllExpanded(true);
   }
 
   collapseAll() {
-    this.filteredTree().forEach((node) => {
-      this.expandRecursive(node as TreeNode, false);
-    });
+    this.setAllExpanded(false);
+  }
+
+  /** Publishes a new array, because the tree only renders its rows anew for a new value. */
+  private setAllExpanded(expanded: boolean) {
+    const nodes = this.filteredTree() as TreeNode[];
+    nodes.forEach((node) => this.expandRecursive(node, expanded));
+    this.filteredTree.set([...nodes]);
   }
 
   private expandRecursive(node: TreeNode, isExpand: boolean) {
@@ -641,6 +584,35 @@ export class ItemTreeComponent implements OnDestroy, OnInit {
    *  for the computed() counterpart, used there because that value derives
    *  from a real signal input. */
   readonly itemActionsMenuItems = signal<MenuItem[]>([]);
+  /** Commands of the tree that have no button of their own on phones. */
+  readonly treeMenuItems = signal<MenuItem[]>([]);
+
+  openTreeMenu(event: Event, menu: Menu): void {
+    const alphabetical = this.treeSortMode() === 'alphabetical';
+    this.treeMenuItems.set([
+      {
+        label: this.translate.instant('ITEMS.EXPAND ALL'),
+        icon: 'fas fa-folder-open',
+        command: () => this.expandAll(),
+      },
+      {
+        label: this.translate.instant('ITEMS.REDUCE ALL'),
+        icon: 'fas fa-folder',
+        command: () => this.collapseAll(),
+      },
+      {
+        label: this.translate.instant('ITEMS.SORT ALPHABETICAL'),
+        icon: alphabetical ? 'fas fa-check-square' : 'far fa-square',
+        command: () => this.setTreeSortMode(alphabetical ? 'load' : 'alphabetical'),
+      },
+      {
+        label: this.translate.instant('ITEMS.SYNC_NEW_ITEMS'),
+        icon: 'fas fa-file-export',
+        command: () => this.syncItemsDialog()?.open(),
+      },
+    ]);
+    menu.toggle(event);
+  }
 
   private buildItemActionsMenu() {
     this.itemActionsMenuItems.set([
@@ -679,6 +651,7 @@ export class ItemTreeComponent implements OnDestroy, OnInit {
    *  re-select after a delete (unlike create/rename/copy), just clear the
    *  now-gone item's details and reload the tree. */
   onItemDeleted() {
+    this.detailOpen.set(false);
     this.showDetails();
     this.getItemtree();
   }

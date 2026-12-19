@@ -1,9 +1,5 @@
-:host ::ng-deep .ui-accordion .ui-accordion-header:hover a {
-  text-decoration: none;
-}
-
 .shngbody {
-  height: calc(100vh - var(--navbar-height));
+  height: calc(100dvh - var(--navbar-height));
   width: 100%;
   margin: 0;
   padding: 0 var(--page-padding) var(--page-padding) var(--page-padding);
@@ -14,9 +10,39 @@
 
 /* .shng-page-header and .shng-page-body are global — see styles.css */
 
-.page-body {
+.struct-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 10px var(--page-padding);
+}
+
+app-record-list {
   flex: 1 1 0;
-  min-height: 0;
-  overflow: auto;
-  padding: 10px;
+}
+
+/* Phone: rows as in the lists, the whole row opens a node */
+@media (max-width: 600px) {
+  .struct-tree {
+    padding: 0 !important; /* global tree style */
+  }
+  .struct-tree ::ng-deep .p-tree-node-content {
+    min-height: 48px;
+    box-sizing: border-box;
+    padding: 6px var(--page-padding) !important; /* global tree style */
+    border-bottom: 1px solid var(--shng-border);
+    overflow-wrap: anywhere;
+  }
+  .struct-tree ::ng-deep .p-tree-node-label {
+    flex: 1;
+    min-width: 0;
+  }
+  .struct-tree ::ng-deep .p-tree-node-toggle-button {
+    order: 1;
+    width: 32px;
+    height: 32px;
+  }
+  .struct-tree ::ng-deep .p-tree-node-toggle-button::before {
+    font-size: 1em;
+  }
 }

@@ -24,12 +24,20 @@ import { Message } from 'primeng/message';
 import { Ripple } from 'primeng/ripple';
 import { Select } from 'primeng/select';
 import { Tab, TabList, TabPanel, TabPanels, Tabs } from 'primeng/tabs';
+import { RecordListComponent } from '../../common/components/record-list/record-list.component';
 import { DialogKeysDirective } from '../../common/directives/dialog-keys.directive';
+import { HeaderActionsDirective } from '../../common/directives/header-actions.directive';
+import { UrlTabsDirective } from '../../common/directives/url-tabs.directive';
 import { LoggersApiResponse, LoggersType } from '../../common/models/loggers-info';
+import { PAGE_TABS } from '../../navigation';
 // LoggersType is used for the loggers field type below
+import { RecordGroup } from '../../common/models/record-list';
 import { LogService } from '../../common/services/log.service';
 import { LoggersApiService } from '../../common/services/loggers-api.service';
+import { ViewportService } from '../../common/services/viewport.service';
+import { injectTranslate } from '../../common/utils/translate.utils';
 import { LoggerLineComponent } from '../logger-line/logger-line.component';
+import { LoggerTab, loggerRecord, loggersByTab } from './logger-records';
 
 @Component({
   selector: 'app-logger-list',
@@ -38,6 +46,9 @@ import { LoggerLineComponent } from '../logger-line/logger-line.component';
   encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    HeaderActionsDirective,
+    RecordListComponent,
+    UrlTabsDirective,
     Bind,
     Tabs,
     TabList,
@@ -57,6 +68,7 @@ import { LoggerLineComponent } from '../logger-line/logger-line.component';
   ],
 })
 export class LoggerListComponent implements OnInit {
+  readonly tabs = PAGE_TABS.loggers;
   private readonly destroyRef = inject(DestroyRef);
   private dataService = inject(LoggersApiService);
   protected router = inject(Router);
@@ -89,6 +101,28 @@ export class LoggerListComponent implements OnInit {
   readonly active_plugins = computed(() => this.loggersResponse().active_plugins);
   readonly active_logics = computed(() => this.loggersResponse().active_logics);
   readonly loggersList = computed(() => Object.keys(this.loggers()).sort());
+  readonly loggerTabs = computed(() => loggersByTab(this.loggers()));
+
+  protected readonly phone = inject(ViewportService).phone;
+  private readonly translateKey = injectTranslate();
+  /** Loggers per tab as phones show them. */
+  protected readonly recordGroups = computed<Record<LoggerTab, RecordGroup[]>>(() => {
+    const group = (names: string[]): RecordGroup[] => [
+      {
+        records: names.map((name) =>
+          loggerRecord(name, this.loggers()[name], this.isLoaded(name), this.translateKey()),
+        ),
+      },
+    ];
+    const { logics, plugins, items, advanced, custom } = this.loggerTabs();
+    return {
+      logics: group(logics),
+      plugins: group(plugins),
+      items: group(items),
+      advanced: group(advanced),
+      custom: group(custom),
+    };
+  });
   readonly definedHandlers = computed(() => this.loggersResponse().defined_handlers);
 
   loggerOptions: {}[] = [];
@@ -108,15 +142,6 @@ export class LoggerListComponent implements OnInit {
 
   private refreshLoggers() {
     this.refresh$.next();
-  }
-
-  baseName(str: string, withExtension = true) {
-    let base = str;
-    base = base.substring(base.lastIndexOf('/') + 1);
-    if (!withExtension && base.lastIndexOf('.') !== -1) {
-      base = base.substring(0, base.lastIndexOf('.'));
-    }
-    return base;
   }
 
   levelChanged(logger: string, level: string | null) {
@@ -139,9 +164,28 @@ export class LoggerListComponent implements OnInit {
         if (result === 'error') {
           this.log.warn('dataService.setLoggerLevel ERROR', { description });
         }
+        // Also after an error: the server changes the active level before it reports that it cannot save it.
+        this.refreshLoggers();
       });
+  }
 
-    this.loggers()[logger].level = this.loggers()[logger].active.level;
+  /** False for the logger of a logic or plugin that is not loaded. */
+  protected isLoaded(logger: string): boolean {
+    if (logger.startsWith('logics.')) return this.logic_loaded(logger);
+    if (logger.startsWith('plugins.')) return this.plugin_loaded(logger);
+    return true;
+  }
+
+  /** Opens the dialog for a new logger of the given tab; custom loggers cannot be created. */
+  protected newLogger(tab: LoggerTab): void {
+    const open: Record<LoggerTab, (() => void) | undefined> = {
+      logics: () => this.newLogicLogger(),
+      plugins: () => this.newPluginLogger(),
+      items: () => this.newItemLogger(),
+      advanced: () => this.newAdvancedLogger(),
+      custom: undefined,
+    };
+    open[tab]?.();
   }
 
   // ------------------------------------------------------------------------------
@@ -269,12 +313,6 @@ export class LoggerListComponent implements OnInit {
   // ------------------------------------------------------------------------------
   //   Functions for all loggers
   // ------------------------------------------------------------------------------
-
-  getParent(logger: string) {
-    const parts = logger.split('.');
-    parts.pop();
-    return parts.join('.');
-  }
 
   newLoggerSelected(loggerOption: string) {
     this.newlogger_add_enabled.set(loggerOption !== '');

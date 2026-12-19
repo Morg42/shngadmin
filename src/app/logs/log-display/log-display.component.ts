@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   DestroyRef,
   inject,
   OnInit,
@@ -24,18 +25,22 @@ interface LogfileChunk {
   chunks?: number;
 }
 
-import { NgStyle } from '@angular/common';
+import { NgStyle, NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Title } from '@angular/platform-browser';
-import { PrimeTemplate } from 'primeng/api';
+import { MenuItem, PrimeTemplate } from 'primeng/api';
 import { Bind } from 'primeng/bind';
 import { ButtonDirective } from 'primeng/button';
 import { Dialog } from 'primeng/dialog';
 import { InputText } from 'primeng/inputtext';
+import { Menu } from 'primeng/menu';
 import { ProgressSpinner } from 'primeng/progressspinner';
 import { Select } from 'primeng/select';
 import { CodeEditorComponent } from '../../common/components/code-editor/code-editor.component';
 import { DialogKeysDirective } from '../../common/directives/dialog-keys.directive';
+import { HeaderActionsDirective } from '../../common/directives/header-actions.directive';
+import { ViewportService } from '../../common/services/viewport.service';
+import { injectTranslate } from '../../common/utils/translate.utils';
 
 interface DropDownEntry {
   label: string;
@@ -57,7 +62,10 @@ interface DropDownEntry {
     CodeEditorComponent,
     Dialog,
     DialogKeysDirective,
+    HeaderActionsDirective,
+    Menu,
     NgStyle,
+    NgTemplateOutlet,
     ProgressSpinner,
     PrimeTemplate,
     TranslatePipe,
@@ -72,6 +80,21 @@ export class LogDisplayComponent implements OnInit {
   private readonly log = inject(LogService);
 
   readonly codeEditor = viewChild<CodeEditorComponent>('codeeditor');
+
+  protected readonly phone = inject(ViewportService).phone;
+  /** Phones show the filter row only on request. */
+  protected readonly filterOpen = signal(false);
+
+  private readonly translateKey = injectTranslate();
+  /** Menu of phones for what wider screens have as icons above the log. */
+  protected readonly moreMenuItems = computed<MenuItem[]>(() => {
+    const translate = this.translateKey();
+    return [
+      { label: translate('LOGS.SCROLL_DOWN'), command: () => this.scrollDown() },
+      { label: translate('LOGS.GOTO_LINE'), command: () => this.gotoLine() },
+      { label: translate('LOGS.TOGGLE_WRAP'), command: () => this.toggleLineWrap() },
+    ];
+  });
 
   loglevels: DropDownEntry[] = [];
 

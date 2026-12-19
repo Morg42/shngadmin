@@ -1,10 +1,12 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   DestroyRef,
   ElementRef,
-  OnInit,
   inject,
+  OnInit,
   signal,
   viewChild,
 } from '@angular/core';
@@ -21,11 +23,15 @@ import { Listbox } from 'primeng/listbox';
 import { PickList } from 'primeng/picklist';
 import { Select } from 'primeng/select';
 import { switchMap } from 'rxjs/operators';
+import { RecordListComponent } from '../../common/components/record-list/record-list.component';
 import { DialogKeysDirective } from '../../common/directives/dialog-keys.directive';
+import { HeaderActionsDirective } from '../../common/directives/header-actions.directive';
 import { LogicsGroupType, LogicsinfoType } from '../../common/models/logics-info';
+import { RecordGroup } from '../../common/models/record-list';
 import { LogService } from '../../common/services/log.service';
 import { LogicsApiService } from '../../common/services/logics-api.service';
 import { ServerApiService } from '../../common/services/server-api.service';
+import { ViewportService } from '../../common/services/viewport.service';
 
 @Component({
   selector: 'app-logics-groups',
@@ -35,8 +41,11 @@ import { ServerApiService } from '../../common/services/server-api.service';
   imports: [
     Bind,
     ButtonDirective,
+    HeaderActionsDirective,
     Listbox,
+    NgTemplateOutlet,
     PickList,
+    RecordListComponent,
     FormsModule,
     InputText,
     Dialog,
@@ -55,7 +64,10 @@ export class LogicsGroupsComponent implements OnInit {
   private readonly log = inject(LogService);
   private readonly messageService = inject(MessageService);
 
-  private readonly groupDescEl = viewChild.required<ElementRef<HTMLElement>>('groupDesc');
+  /** Missing on phones until the page of a group is open. */
+  private readonly groupDescEl = viewChild<ElementRef<HTMLElement>>('groupDesc');
+  private readonly recordList = viewChild(RecordListComponent);
+  protected readonly phone = inject(ViewportService).phone;
 
   // This component is a stateful editor: after saves it patches its local
   // state instead of re-fetching (deliberate, see saveGroup/executeMerge).
@@ -78,6 +90,23 @@ export class LogicsGroupsComponent implements OnInit {
   readonly membersAvailable = signal<LogicsinfoType[]>([]);
   readonly membersInGroup = signal<LogicsinfoType[]>([]);
   private membersOrig: string[] = [];
+  /** All logics as phones list them: members first, in the order of when the group was opened. */
+  protected readonly memberChoices = signal<LogicsinfoType[]>([]);
+  /** Groups as phones list them, with the number of their saved members. */
+  protected readonly groupRecords = computed<RecordGroup[]>(() => {
+    this.groupChanged(); // the saved groups and members are no signals
+    return [
+      {
+        records: this.groupList().map((name) => ({
+          id: name,
+          name,
+          note: this.logicGroups[name].title || undefined,
+          value: String(this._getMembersOfGroup(name).length),
+          fields: [],
+        })),
+      },
+    ];
+  });
 
   // Change tracking
   groupTitleOrig = '';
@@ -87,7 +116,7 @@ export class LogicsGroupsComponent implements OnInit {
   // Dialog state
   error_display = false;
   myTextOutput = '';
-  newgroup_display = false;
+  readonly newgroup_display = signal(false);
   newGroupname = '';
   add_enabled = false;
   confirmdelete_display = false;
@@ -150,6 +179,7 @@ export class LogicsGroupsComponent implements OnInit {
     this.membersInGroup.set(inGroup);
     this.membersAvailable.set(available);
     this.membersOrig = inGroup.map((l) => l.name);
+    this.memberChoices.set([...inGroup, ...available]);
   }
 
   private _hasMembersChanged(): boolean {
@@ -169,6 +199,17 @@ export class LogicsGroupsComponent implements OnInit {
     );
   }
 
+  /** Puts a logic into the edited group or takes it out. */
+  protected toggleMember(logic: LogicsinfoType): void {
+    const isMember = this.membersInGroup().includes(logic);
+    const [from, to] = isMember
+      ? [this.membersInGroup, this.membersAvailable]
+      : [this.membersAvailable, this.membersInGroup];
+    from.update((logics) => logics.filter((l) => l !== logic));
+    to.update((logics) => [...logics, logic]);
+    this.onPickListChange();
+  }
+
   onPickListChange() {
     this.groupChanged.set(this.hasGroupChanged());
   }
@@ -176,6 +217,11 @@ export class LogicsGroupsComponent implements OnInit {
   // ------------------------------------------------------------------
   //  Group selection
   // ------------------------------------------------------------------
+
+  protected selectGroup(name: string): void {
+    this.selectedGroup.set({ label: name, value: name });
+    this.groupSelected();
+  }
 
   groupSelected() {
     const group = this.selectedGroup()?.value as string;
@@ -188,8 +234,8 @@ export class LogicsGroupsComponent implements OnInit {
       this.membersOrig = [];
     } else {
       this.myEditGroup.set(group);
-      const selected = this.logicGroups[group];
-      if (selected.description === undefined) selected.description = '';
+      const saved = this.logicGroups[group];
+      const selected = { ...saved, description: saved.description ?? '' };
       this.group.set(selected);
       this._setDescEl(selected.description);
       this.groupTitleOrig = selected.title;
@@ -250,7 +296,7 @@ export class LogicsGroupsComponent implements OnInit {
         this.groupTitleOrig = group['title'];
         this.groupDescriptionOrig = group['description'];
         this.membersOrig = [...members];
-        this.logicGroups[groupName] = group;
+        this.logicGroups[groupName] = { ...group };
         this._setDescEl(group.description);
         this.groupChanged.set(false);
       });
@@ -301,7 +347,7 @@ export class LogicsGroupsComponent implements OnInit {
   newGroup() {
     this.newGroupname = '';
     this.add_enabled = false;
-    this.newgroup_display = true;
+    this.newgroup_display.set(true);
   }
 
   checkInput() {
@@ -311,7 +357,7 @@ export class LogicsGroupsComponent implements OnInit {
   }
 
   addGroup() {
-    this.newgroup_display = false;
+    this.newgroup_display.set(false);
     this.myEditGroup.set(this.newGroupname);
     const newGroup: LogicsGroupType = { title: '', description: '' };
 
@@ -321,23 +367,16 @@ export class LogicsGroupsComponent implements OnInit {
       .subscribe(() => {
         const groupName = this.myEditGroup();
         this.logicGroups[groupName] = newGroup;
-        this.group.set(newGroup);
-        this._setDescEl('');
-        this.groupTitleOrig = '';
-        this.groupDescriptionOrig = '';
-        this.membersInGroup.set([]);
-        this.membersAvailable.set([...this.allLogics]);
-        this.membersOrig = [];
-        this.groupChanged.set(false);
         this._rebuildGroupMenu();
-        this.selectedGroup.set({ label: groupName, value: groupName });
+        this.selectGroup(groupName);
+        this.recordList()?.open(groupName);
       });
   }
 
   newGroupAbort() {
     this.newGroupname = '';
     this.add_enabled = false;
-    this.newgroup_display = false;
+    this.newgroup_display.set(false);
     this._setDescEl(this.group().description);
     const groupName = this.myEditGroup();
     this.selectedGroup.set({ label: groupName, value: groupName });

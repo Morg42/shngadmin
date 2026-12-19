@@ -272,6 +272,34 @@ describe('ServerApiService', () => {
     expect(result).toEqual({});
   });
 
+  it('getServices() returns the list of GET /api/server/services', () => {
+    let result: unknown;
+    const services = [
+      { id: 'knx', label: 'SERVICES.KNX_SUPPORT', state: 'running', detail: 'knxd', address: '' },
+    ];
+    service.getServices().subscribe((r) => (result = r));
+    const req = http.expectOne('/api/server/services');
+    expect(req.request.method).toBe('GET');
+    req.flush({ services });
+    expect(result).toEqual(services);
+  });
+
+  it('getServices() returns null on HTTP error, unlike an empty list', () => {
+    let result: unknown;
+    service.getServices().subscribe((r) => (result = r));
+    http
+      .expectOne('/api/server/services')
+      .flush({ error: 'err' }, { status: 500, statusText: 'Server Error' });
+    expect(result).toBeNull();
+  });
+
+  it('getServices() returns null if the server does not know the list', () => {
+    let result: unknown;
+    service.getServices().subscribe((r) => (result = r));
+    http.expectOne('/api/server/services').flush(null);
+    expect(result).toBeNull();
+  });
+
   it('getServerinfo() patches the pull availability into the app config', () => {
     const patch = jest.spyOn(TestBed.inject(AppConfigService), 'patch');
     service.getServerinfo().subscribe();

@@ -1,6 +1,26 @@
-import { DestroyRef } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { DestroyRef, inject, Signal } from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { TranslateService } from '@ngx-translate/core';
+import { map, startWith } from 'rxjs/operators';
+
+/** Translates a key into the current language. */
+export type Translate = (key: string, params?: Record<string, unknown>) => string;
+
+/**
+ * Translation function for computed signals: a new function after every change
+ * of the language, so that texts built with it are built again. Needs an
+ * injection context.
+ */
+export function injectTranslate(): Signal<Translate> {
+  const translate = inject(TranslateService);
+  return toSignal(
+    translate.onLangChange.pipe(
+      startWith(undefined),
+      map((): Translate => (key, params) => translate.instant(key, params) as string),
+    ),
+    { requireSync: true },
+  );
+}
 
 /** Re-runs `rebuild` once the new language's translation file has finished
  *  loading. translate.use() is async, so anything built eagerly from

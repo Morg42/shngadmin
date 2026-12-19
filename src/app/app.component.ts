@@ -22,6 +22,7 @@ import {
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { TranslateHttpLoader } from '@ngx-translate/http-loader';
 import { Toast } from 'primeng/toast';
+import { DraftNoticeComponent } from './common/components/draft-notice/draft-notice.component';
 import { OfflineBannerComponent } from './common/components/offline-banner/offline-banner.component';
 import { AuthService } from './common/services/auth.service';
 import { LogService } from './common/services/log.service';
@@ -53,7 +54,14 @@ export const APP_VERSION_REF = `(${GIT_REF})`;
   templateUrl: './app.component.html',
   styleUrls: ['./app.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TopNavigationComponent, RouterOutlet, OfflineBannerComponent, Toast, TranslatePipe],
+  imports: [
+    TopNavigationComponent,
+    RouterOutlet,
+    OfflineBannerComponent,
+    Toast,
+    TranslatePipe,
+    DraftNoticeComponent,
+  ],
 })
 export class AppComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);

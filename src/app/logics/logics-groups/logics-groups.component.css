@@ -1,5 +1,5 @@
 .shngbody {
-  height: calc(100vh - var(--navbar-height));
+  height: calc(100dvh - var(--navbar-height));
   min-height: 480px; /* prevent grid rows from collapsing below usable size */
   width: 100%;
   box-sizing: border-box;
@@ -227,4 +227,80 @@
 .picklist-desc {
   font-size: 0.85em;
   color: var(--text-muted);
+}
+
+/* Phone: group list above the editor, the page body scrolls as a whole */
+@media (max-width: 600px) {
+  .shngbody {
+    position: relative; /* containing block for PrimeNG's absolutely positioned hidden inputs */
+    min-height: 0;
+    overflow-y: auto;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-auto-rows: max-content;
+  }
+  .button-toolbar {
+    flex-wrap: wrap;
+    gap: 5px;
+    padding-right: 0;
+  }
+  .logics-groupslist {
+    margin-top: 10px;
+    max-height: 200px;
+  }
+  .logics-groupeditor {
+    grid-column: 1;
+    grid-row: 5;
+    margin-top: 10px;
+  }
+  .logics-groupeditor,
+  .group-form-row-fill,
+  .group-members-wrapper {
+    flex: none;
+    overflow: visible;
+  }
+  .group-form {
+    flex: none;
+  }
+  .group-form-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 2px;
+  }
+  ::ng-deep .logics-groupeditor .p-picklist-list-container {
+    flex: none;
+    height: 260px;
+  }
+}
+
+.member-choices {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.member-choice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  border-bottom: 1px solid var(--shng-border);
+}
+
+.member-choice input {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+}
+
+.record-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 16px 10px;
+}
+
+/* Below .unknown-groups-banner */
+.logics-groupsrecords {
+  grid-row: 4;
 }

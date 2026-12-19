@@ -26,11 +26,16 @@ import { InputText } from 'primeng/inputtext';
 import { ProgressSpinner } from 'primeng/progressspinner';
 import { Subject, merge, of } from 'rxjs';
 import { finalize, map, switchMap, tap } from 'rxjs/operators';
+import { RecordListComponent } from '../../common/components/record-list/record-list.component';
 import { DialogKeysDirective } from '../../common/directives/dialog-keys.directive';
 import { PlugininfoType } from '../../common/models/plugin-info';
+import { RecordGroup } from '../../common/models/record-list';
 import { LogService } from '../../common/services/log.service';
 import { PluginsApiService } from '../../common/services/plugins-api.service';
+import { ViewportService } from '../../common/services/viewport.service';
 import { TableSort } from '../../common/utils/table-sort.utils';
+import { injectTranslate } from '../../common/utils/translate.utils';
+import { pluginRecord } from './plugin-records';
 
 /** Load/unload/reload lifecycle actions live on the /plugins/config page - this page only ever drives start/stop. */
 type PluginRunStateAction = 'start' | 'stop';
@@ -50,6 +55,7 @@ type PluginRunStateAction = 'start' | 'stop';
     DialogKeysDirective,
     InputText,
     ProgressSpinner,
+    RecordListComponent,
     TranslateDirective,
     UpperCasePipe,
     TranslatePipe,
@@ -122,6 +128,17 @@ export class PluginsComponent implements OnInit {
         p.instancename.toLowerCase().includes(f),
     );
   });
+
+  protected readonly phone = inject(ViewportService).phone;
+  private readonly translateKey = injectTranslate();
+  /** Plugins as phones show them. */
+  protected readonly recordGroups = computed<RecordGroup[]>(() => [
+    { records: this.filteredPlugins().map((p) => pluginRecord(p, this.translateKey())) },
+  ]);
+
+  protected pluginOf(configname: string): PlugininfoType | undefined {
+    return this.plugininfo().find((plugin) => plugin.configname === configname);
+  }
 
   showPluginDetails = false;
   selectedPlugin: PlugininfoType | null = null;

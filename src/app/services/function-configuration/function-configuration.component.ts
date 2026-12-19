@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   DestroyRef,
   inject,
   OnInit,
@@ -11,7 +12,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Title } from '@angular/platform-browser';
 
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { MessageService, PrimeTemplate, SelectItem } from 'primeng/api';
+import { MenuItem, MessageService, PrimeTemplate, SelectItem } from 'primeng/api';
 
 import { NgStyle } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -19,7 +20,6 @@ import { Bind } from 'primeng/bind';
 import { ButtonDirective } from 'primeng/button';
 import { Dialog } from 'primeng/dialog';
 import { InputText } from 'primeng/inputtext';
-import { Listbox } from 'primeng/listbox';
 import { CodeEditorComponent } from '../../common/components/code-editor/code-editor.component';
 import { FileEditorLayoutComponent } from '../../common/components/file-editor-layout/file-editor-layout.component';
 import { DialogKeysDirective } from '../../common/directives/dialog-keys.directive';
@@ -27,6 +27,7 @@ import { FilesApiService } from '../../common/services/files-api.service';
 import { FunctionsApiService } from '../../common/services/functions-api.service';
 import { LogService } from '../../common/services/log.service';
 import { ServicesApiService } from '../../common/services/services-api.service';
+import { injectTranslate } from '../../common/utils/translate.utils';
 
 @Component({
   selector: 'app-function-configuration',
@@ -36,7 +37,6 @@ import { ServicesApiService } from '../../common/services/services-api.service';
   imports: [
     Bind,
     ButtonDirective,
-    Listbox,
     FormsModule,
     CodeEditorComponent,
     Dialog,
@@ -64,8 +64,8 @@ export class FunctionConfigurationComponent implements OnInit {
   readonly codeEditor = viewChild<CodeEditorComponent>('codeeditor');
 
   readonly filelist = signal<string[]>([]);
-  readonly functionFiles = signal<SelectItem[]>([]);
-  selectedFunctionfile!: SelectItem;
+  readonly functionFiles = signal<SelectItem<string>[]>([]);
+  selectedFunctionfile!: SelectItem<string>;
 
   readonly reloadButtonDisabled = signal(false);
   readonly reloadAllButtonDisabled = signal(false);
@@ -77,6 +77,27 @@ export class FunctionConfigurationComponent implements OnInit {
   readonly cmReadOnly = signal(true);
 
   editorHelp_display = false;
+
+  private readonly translateKey = injectTranslate();
+  /** Actions on the open file besides those of every file editor. */
+  protected readonly fileActions = computed<MenuItem[]>(() => [
+    {
+      label: this.translateKey()('BUTTON.RELOAD_FUNCTION'),
+      icon: 'fa fa-sync',
+      disabled: this.myEditFilename() === '' || this.reloadButtonDisabled(),
+      command: () => this.reloadFunction(this.myEditFilename()),
+    },
+  ]);
+  /** Actions on all files besides creating one. */
+  protected readonly pageActions = computed<MenuItem[]>(() => [
+    {
+      label: this.translateKey()('BUTTON.RELOAD_FUNCTIONS'),
+      icon: 'fa fa-sync',
+      disabled: this.reloadAllButtonDisabled(),
+      command: () => this.reloadFunctions(),
+    },
+  ]);
+
   error_display = false;
   myTextOutput = '';
   newconfig_display = false;

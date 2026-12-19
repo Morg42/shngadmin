@@ -2,7 +2,7 @@
   margin: 0;
 }
 .shngbody2 {
-  height: calc(100vh - var(--navbar-height));
+  height: calc(100dvh - var(--navbar-height));
   overflow: hidden;
   width: 100%;
   margin: 0;
@@ -72,6 +72,31 @@ p-tabs {
   overflow: hidden;
 }
 
+@media (max-width: 600px) {
+  .result-caption {
+    display: none;
+  }
+  .editors-toolbar > div {
+    width: 100% !important; /* inline style for two columns */
+  }
+  .editors-pair {
+    flex-direction: column;
+    padding-left: 5px;
+  }
+  .editors-panel {
+    display: flex;
+    flex-direction: column;
+    padding: 0 !important; /* inline style for two columns */
+  }
+  .editors-panel > app-code-editor {
+    flex: 1;
+    min-height: 0;
+  }
+  .editors-panel:last-child::before {
+    content: attr(data-caption);
+  }
+}
+
 .tab-content-services-cache {
   width: 100%;
   height: 100%;
@@ -134,4 +159,108 @@ p-tabs {
   display: flex;
   align-items: center;
   justify-content: space-between;
+}
+
+/* Phones: name and status of a service in one line, its buttons below */
+@media (max-width: 600px) {
+  .services-table,
+  .services-table > tbody {
+    display: block;
+  }
+  .services-table > thead,
+  .services-table .row-icon img,
+  .services-table td:empty {
+    display: none;
+  }
+  .services-table > tbody > tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 12px;
+    padding: 10px 5px;
+    border-bottom: 1px solid var(--shng-border);
+  }
+  .services-table > tbody > tr > td {
+    max-width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    overflow-wrap: anywhere;
+  }
+  .services-table > tbody > tr > td:nth-child(2) {
+    flex: 1;
+  }
+  .services-table > tbody > tr > td:nth-child(4) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    width: 100%;
+  }
+  .services-table > tbody > tr > td:nth-child(4):empty {
+    display: none;
+  }
+  .services-table > tbody > tr > td:nth-child(4) > * {
+    flex: 1;
+    margin: 0 !important; /* inline style for the table */
+  }
+  /* Holds the password hash besides the icon */
+  .services-table > tbody > tr > .row-icon {
+    order: 1;
+  }
+  .services-table #hash_value {
+    width: auto !important; /* inline style for the table */
+    margin: 0 !important;
+  }
+
+  .cache-table,
+  .cache-table > :is(thead, tbody) {
+    display: block;
+  }
+  .cache-table tr {
+    display: grid;
+    grid-template-columns: 32px 1fr auto;
+    align-items: center;
+    padding: 8px;
+    border-bottom: 1px solid var(--shng-border);
+  }
+  .cache-table :is(td, th) {
+    grid-column: 2;
+    padding: 0;
+    border: 0;
+    background: none;
+    overflow-wrap: anywhere;
+  }
+  .cache-table :is(td, th):first-child {
+    grid-column: 1;
+  }
+  .cache-table th:nth-child(n + 3) {
+    display: none;
+  }
+  .cache-table td[data-caption] {
+    font-size: var(--font-size-sm);
+    color: var(--text-muted);
+  }
+  .cache-table td[data-caption]::before {
+    content: attr(data-caption) ': ';
+  }
+  .cache-table td:last-child {
+    grid-column: 3;
+    grid-row: 1 / span 3;
+  }
+  .tab-content-services .cache-table td button,
+  .cache-table td button {
+    min-width: 0;
+  }
+}
+
+/* As high as the rows with an icon */
+@media (min-width: 600.02px) {
+  .helper-services-note > td {
+    height: 60px;
+    vertical-align: middle;
+  }
+}
+
+.service-inactive {
+  color: var(--p-orange-500);
 }

@@ -19,7 +19,6 @@ import { Bind } from 'primeng/bind';
 import { ButtonDirective } from 'primeng/button';
 import { Dialog } from 'primeng/dialog';
 import { InputText } from 'primeng/inputtext';
-import { Listbox } from 'primeng/listbox';
 import { CodeEditorComponent } from '../../common/components/code-editor/code-editor.component';
 import { FileEditorLayoutComponent } from '../../common/components/file-editor-layout/file-editor-layout.component';
 import { DialogKeysDirective } from '../../common/directives/dialog-keys.directive';
@@ -35,7 +34,6 @@ import { ServicesApiService } from '../../common/services/services-api.service';
   imports: [
     Bind,
     ButtonDirective,
-    Listbox,
     FormsModule,
     CodeEditorComponent,
     Dialog,
@@ -59,8 +57,8 @@ export class StructConfigurationComponent implements OnInit {
   readonly codeEditor = viewChild<CodeEditorComponent>('codeeditor');
 
   readonly filelist = signal<string[]>([]);
-  readonly structFiles = signal<SelectItem[]>([]);
-  selectedStructfile!: SelectItem;
+  readonly structFiles = signal<SelectItem<string>[]>([]);
+  selectedStructfile!: SelectItem<string>;
   readonly structsDir = signal('./structs'); // updated from backend on init
 
   readonly myEditFilename = signal('');

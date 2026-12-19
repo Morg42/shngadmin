@@ -152,7 +152,7 @@ Fires a second, fuller request:
 GET /api/server/info   →   full ServerInfo  { tz, branches, itemtree settings, developer_mode, … }
 ```
 
-The response patches the remaining `AppConfigService` fields not already covered by the `APP_INITIALIZER`'s basic-info call. (`serverReady$` has normally emitted already after that call.) `SystemComponent` and `ItemTreeComponent` call `StreamService.connect()` once `serverReady$` has emitted.
+The response patches the remaining `AppConfigService` fields not already covered by the `APP_INITIALIZER`'s basic-info call. (`serverReady$` has normally emitted already after that call.) `SystemComponent` subscribes to its chart series once `serverReady$` has emitted.
 
 ### 3.6 Router activates the first route
 
@@ -315,7 +315,7 @@ Located in `src/app/common/components/`:
 
 **`AttributeValueInputComponent`** (`items/attribute-value-input/`) — the type-aware input of the item create/edit dialogs, fed by the attribute catalog (Section 6.10).
 
-**`FileEditorLayoutComponent`** — shared grid layout (toolbar, file list, editor slot) of the file-editor pages: item, struct, scene and function configuration.
+**`FileEditorLayoutComponent`** — list of files with save, discard, delete and help, beside an editor, of the file-editor pages: item, struct, scene and function configuration. The page reads and writes the files and passes the editor as `<ng-template #editor>`. On phones the editor is the page of a file.
 
 ---
 
@@ -349,7 +349,7 @@ this.appConfig.serverReady$.pipe(take(1)).subscribe(() => {
 | Observable | Emits when | Used by |
 |---|---|---|
 | `ready$` | `apiUrl` is set (ServerApiService ctor) | ConnectivityService |
-| `serverReady$` | `wsPort` is set (normally by the `getServerBasicinfo()` initializer) | `SystemComponent` and `ItemTreeComponent`, which open the event stream |
+| `serverReady$` | `wsPort` is set (normally by the `getServerBasicinfo()` initializer) | `appReadyGuard`, `SystemComponent` (chart period) |
 | `authReady$` | `loginRequired` is set | `appReadyGuard` (fallback path), `authGuard` |
 | `config$` | any `patch()` call | anything needing reactive config |
 
@@ -413,7 +413,7 @@ A grab-bag of utilities with no HTTP calls of its own:
 - `is_knx_groupaddress()`, `is_ipv4()`, `is_ipv6()`, `is_mac()`, `is_hostname()` — validators used by config/plugin parameter forms.
 - `getDescription(dict)` — picks the right language out of a `{de:..., en:..., fr:...}` description object, following the fallback language order.
 - `setGuiLanguage()` — switches the active `TranslateService` language.
-- `monitoredItemsList` — a `signal` holding the item-tree's live-monitored items. It lives here (a root singleton), not on `ItemTreeComponent` or `StreamService`, because both of those are destroyed and recreated on navigation — this is what lets the monitored-items table survive navigating away and back, and (via a `localStorage['shng.items.monitored']` mirror, paths only) survive a full page reload too.
+- `monitoredItemsList` — a `signal` holding the item-tree's live-monitored items. It lives here (a root singleton), not on `ItemTreeComponent`, which is destroyed and recreated on navigation — this is what lets the monitored-items table survive navigating away and back, and (via a `localStorage['shng.items.monitored']` mirror, paths only) survive a full page reload too.
 
 ### 6.8 `UserPreferencesService`
 
@@ -471,6 +471,26 @@ There is no `OlddataService` or `/admin/*.json` legacy endpoint layer any more �
 Loads the combined core + plugin item-attribute catalog (`ItemsApiService.getCoreItemAttributes()` plus the plugin metadata from `PluginsApiService`) and groups the suggestions by source (`core` or a plugin name). It feeds the attribute autocomplete of the item create/edit dialogs (`items/attribute-browser/`, `items/attribute-value-input/`).
 
 ![Service map](_resources/04-service-map.svg)
+
+### 6.11 `PaneStackService` — back on phones
+
+On phones (≤ 600 px, `ViewportService.phone`) a detail view or a dialog fills the screen, and the browser's back leads to the previous one, forward opens it again. Each of them registers as a `Pane` (`common/models/pane.ts`); every open pane owns one history entry. `PaneLocationStrategy` keeps steps between panes of one page from the router. On wider screens panes do not touch the history.
+
+- **Dialogs** are panes automatically (`DialogPaneDirective`, applied by `DialogKeysDirective`). `fullScreenOnPhone` on the `<p-dialog>` gives a form the whole screen; `[formValue]` returns its input: if back closes the form with unsaved input, it is kept as a draft, and `DraftNoticeComponent` offers to resume it.
+- **Full-screen dialogs** have one header row: back arrow, title, and the buttons of the dialog's footer. `class="shng-cancel"` marks a button that the arrow replaces. Confirmations and prompts for a single name stay small.
+- **On-screen keyboard**: iOS scrolls the page instead of shrinking it. `ViewportService` sets `--visible-top` and `--visible-height` in CSS while the keyboard covers a part of the page; dialogs use only that area, and the focused field is scrolled into it. A field with suggestions goes to the top, as PrimeNG places the list by the height of the whole window.
+- **List and details** go into `<app-list-detail-layout>`: two columns, or on phones the details as a screen of their own. The item tree uses it.
+- **Tables** become `<app-record-list>` on phones: one line per record with name, state and one value, everything else on its details page. The page builds the `RecordGroup`s (`common/models/record-list.ts`) in a plain function, see `system-overview/pypi-records.ts`. Texts come from `injectTranslate()`, so that a `computed()` follows the language. `<ng-template #recordActions let-id>` adds buttons to the details page, `#recordHeader` to its header row, and `#recordContent` replaces the fields, such as by a form. On wider screens the list stands beside the details, see the structs page.
+- **Tables of parameters** (name, type, value, description) get the class `shng-parameters`, tables that only lay out a form `shng-stacked`: on phones everything is below each other.
+
+### 6.12 `navigation.ts` — pages, tabs and titles
+
+`src/app/navigation.ts` describes the menu, the pages and their tabs. The menu bar, the drawer, the tab bars and the title on phones are all built from it.
+
+- **Tabs** are part of the URL: `<p-tabs [appUrlTabs]="tabs">` (`UrlTabsDirective`) keeps the chosen one in `?tab=<id>`; the first tab has no parameter. On phones the tab bar is hidden and the tabs are entries of the drawer.
+- **Title**: `locatePage(url)` names what the URL shows; phones show it in the menu bar instead of `.shng-page-header`.
+- **Buttons of a page**: `*appHeaderActions` on a button shows it in the menu bar on phones, and in its place on wider screens. Phones show the main action there and all others, with text, in a menu behind ⋮, on every page with such actions: lists (item tree, logics, file editors) and the pages of their entries alike. The content below has no ⋮ of its own. Handlers have to change signals, as the buttons belong to the view of the menu bar there.
+- **Sub-pages** (`SUB_PAGES`) are not in the menu and have a back arrow on phones, such as the logic editor.
 
 ---
 
@@ -559,27 +579,35 @@ Live data does not come from polling and no longer uses a WebSocket. The server 
 
 `src/app/common/services/stream.service.ts`
 
-Responsibilities:
-- `connect()` first calls `GET /api/stream/token` (normal JWT authorisation) to mint a short-lived, single-use token, then opens `new EventSource('/api/stream/?token=…')`.
-- The server's first event is `connection` with a `connectionId`. The service answers by sending its complete current subscription state (monitored item paths, series subscriptions) with `PATCH /api/stream/<connectionId>` (`{ addItems, removeItems, addSeries, removeSeries }`). A new `connectionId` means the backend knows no subscriptions, so no deltas are tracked across reconnects.
-- Incoming events: `item` (passed to the callback registered via `getMonitoredItems()`) and `series` (matched by `sid` against each metric and written to that metric's signal).
-- Auto-reconnect with exponential backoff: 2 → 4 → 8 → 16 → 30 seconds, reset when a `connection` event arrives. `disconnect()` closes the stream and stops reconnecting.
+One instance for the whole app (`providedIn: 'root'`). Components subscribe to **topics** and never deal with the connection:
 
-The public surface is `signal`s — components read `stream.systemload()` directly in a template rather than subscribing. Each incoming series message publishes a **new** `SeriesData` value (copy-based update), so signal consumers re-render.
+| Kind | Method | Topic (`common/models/stream-topic.ts`) | Emits |
+|---|---|---|---|
+| Item | `watchItem(topic)` | `ItemTopic` — `path` | `ItemState`: the current state on subscribing, then every update. Completes if the server has no such item. |
+| Series | `watchSeries(topic)` | `SeriesTopic` — `item`, `period`, `count` | `SeriesEntry[]`: always the whole period, so each emission replaces the previous one |
 
-**Public signals** (all `signal<SeriesData>`): `systemload`, `systemmemory`, `systemswap`, `memory`, `threads`, `workerThreads`, `idleWorkerThreads`, `activeWorkerThreads`, `disk`.
+The returned Observable holds the subscription: unsubscribing (`takeUntilDestroyed()`, `toSignal()`, `unsubscribe()`) releases the topic. `TopicSet` (`common/services/topic-set.ts`) counts the subscribers of each topic. All subscribers of a topic share one server subscription, and a later one gets the latest data at once. Series that differ in item, period or count are different topics with different `sid`s.
 
-**Data normalisation**: memory series arrive in bytes and are divided to MB (`/1000/1000`); timestamps are converted to the display format with `SharedService.getTimeStamp()`.
+**Adding a kind**: a topic type in `stream-topic.ts`, a `TopicSet` in the service, its `watch…()` method, its part of the `PATCH` in `sendPatch()` and an event listener in `openEventSource()`.
 
-**Instances**: `SystemComponent` and `ItemTreeComponent` each declare their own `providers: [StreamService]`, so each page owns a private stream that is opened after `serverReady$` emits and closed in `ngOnDestroy`. The stream is not shared across pages.
+**Connection** — every open stream occupies a server thread, so the service holds one only while it is needed:
+- The first subscription opens it: `GET /api/stream/token?client=<id>&lease=1` (normal JWT authorisation) mints a short-lived, single-use token, then `new EventSource('/api/stream/?token=…')`. The client id is created once per page load, so a new stream ends the previous one of the same browser tab.
+- It closes 5 seconds after the last subscription ended. A page change within that time, such as Items to System, keeps the connection and sends only the difference.
+- It closes when the tab has been hidden for a minute, and on `pagehide`. It opens again when the tab is shown, or when the page returns from the back/forward cache (`pageshow` with `persisted`).
+- Closing ends the stream on the server with `DELETE /api/stream/<connectionId>`. The request is a `fetch()` with `keepalive`, so it survives page unload and bypasses the HTTP interceptors: a failure shows no banner and logs nobody out.
+- Auto-reconnect with exponential backoff: 2 → 4 → 8 → 16 → 30 seconds plus up to half of that at random, reset when a `connection` event arrives. This includes the server's `503` when too many streams are open.
+
+**Lease** — the server cannot tell a sleeping laptop from a quiet client. It therefore ends a stream 90 seconds after the last `PATCH`; the token response names that time. The service renews three times per lease, with an empty `PATCH` if nothing changed, and at once when the tab is shown again. A `404` means that the stream has ended, and the service reconnects. Renewals are normal authenticated requests, so a page with live data reacts to an expired login like every page that polls.
+
+**Subscriptions** — the server's first event is `connection` with a `connectionId`. A new connection knows no subscriptions, so the service sends all current ones with `PATCH /api/stream/<connectionId>` (`{ addItems, removeItems, addSeries, removeSeries }`), and afterwards only differences. The changes of one task go into one request, and only one request is under way at a time. Changes that failed are sent again with the next renewal. The server answers every new subscription with the current item state or the whole series, so nothing outdated remains after a reconnect.
 
 ### 9.2 Item monitoring
 
-`ItemTreeComponent.monitorItem(path, true)` calls `StreamService.getMonitoredItems(paths, callback)`. The service compares the paths with its current set and sends one `PATCH` containing only the added and removed paths. The callback writes into `SharedService.monitoredItemsList` (a signal — see 6.7) on every incoming `item` event. Because that list lives on a root singleton and mirrors itself to `localStorage`, the monitored-items table keeps working across both in-app navigation and a full page reload, re-subscribing to the same paths as soon as the new stream announces its `connectionId`.
+`ItemTreeComponent` derives its subscriptions from `SharedService.monitoredItemsList` (a signal — see 6.7): an `effect` subscribes the paths that were added and releases those that were removed, and incoming states are written back into the list. When the page opens, entries without data (restored from `localStorage`) are also requested with `GET /api/items/<path>`, so that they show a value even if the stream is unavailable; a state from the stream is never overwritten by such an answer. Monitoring an item, or no longer monitoring it, only changes the list. Because the list lives on a root singleton and mirrors its paths to `localStorage`, the monitored items survive navigation and a full page reload. Paths the server does not know are removed from the list by `StreamService`.
 
 ### 9.3 Series subscriptions
 
-`getSeriesLoad()`, `getSeriesSystemMemory()`, `getSeriesSwap()`, `getSeriesMemory()`, `getSeriesThreads()`, `getSeriesWorkerThreads()` and `getSeriesDisk()` each register a series subscription for the matching `env.*` item (average, period `start` .. `now`, `count` points) with a `PATCH`, and remember it so it is re-sent after a reconnect.
+`SystemComponent.liveSeries(item)` turns a series topic of an `env.*` item (average, 100 points over the configured `resourceGraphPeriod`) into a signal that lives as long as the component. The charts are `computed()` from these signals; memory values arrive in bytes and are converted to MByte there.
 
 ---
 
@@ -792,7 +820,7 @@ Why the report-only approach: `ngx-translate-extract` reorders the keys of the f
 
 ### System (`src/app/system/`)
 
-`SystemComponent` (`/system`, also `/system/systemproperties`) — resource-usage dashboard: license text, plugin/documentation/testsuite package status (from PyPI), and real-time charts (CPU load, memory, swap, disk, threads, worker threads) fed by `StreamService`'s signals into Chart.js instances.
+`SystemComponent` (`/system`, also `/system/systemproperties`) — resource-usage dashboard: license text, plugin/documentation/testsuite package status (from PyPI), and real-time charts (CPU load, memory, swap, disk, threads, worker threads) fed by `StreamService` series (Section 9.3) into Chart.js instances.
 
 `SystemConfigComponent` (`/system/config`) — editor for SHNG's core `etc/*.yaml` config, plus a check/enable flow for the newer `etc/`-based config layout, and a restart-core button.
 
@@ -853,7 +881,7 @@ TypeScript interfaces in `src/app/common/models/` define the shape of server res
 
 Key models:
 
-**`ServerInfo`** (`server-info.ts`) — the full `/api/server/info` response shape: `login_required`, `default_language`, `fallback_language_order`, `client_ip`, `itemtree_fullpath`, `itemtree_searchstart`, `tz`/`tzname`/`tznameST`/`tznameDST`, `core_branch`, `plugins_branch`, `websocket_host`, `websocket_port`, `developer_mode`, `dark_mode`, `resource_graph_period`, `restart_stops_only`, `daemon_knx`/`daemon_ow`/`daemon_mqtt`/`daemon_node_red`, `backup_stem`, `last_backup`, and a few more.
+**`ServerInfo`** (`server-info.ts`) — the full `/api/server/info` response shape: `login_required`, `default_language`, `fallback_language_order`, `client_ip`, `itemtree_fullpath`, `itemtree_searchstart`, `tz`/`tzname`/`tznameST`/`tznameDST`, `core_branch`, `plugins_branch`, `websocket_host`, `websocket_port`, `developer_mode`, `dark_mode`, `resource_graph_period`, `restart_stops_only`, `backup_stem`, `last_backup`, and a few more.
 
 **`ItemDetails`** (`item-details.ts`) — the full item object: `value`, `last_value`, `previous_value`, `change_age`/`update_age` and their "previous" counterparts, `changed_by`/`updated_by`, `eval`, `trigger`/`trigger_condition`, `hysteresis_*`, `on_update`/`on_change`, `cycle`/`crontab`, `config`/`editable_config` (the raw vs. save-safe attribute dicts — see the item-tree code's own comment on why edits must come from `editable_config`, not `config`), `logics` (which logics reference this item), `filename`.
 
@@ -886,7 +914,7 @@ it('polls after the tab is opened', async () => {
 
 ### Test helper (`src/testing/test-helpers.ts`)
 
-Provides mock factory functions so you don't repeat boilerplate in every spec: `createMockServerApiService()`, `createMockAppConfigService()`, `createMockAuthService()`, `createMockStreamService()`, `createMockAttributeCatalogService(catalog?)`, plus `translateTestingModule`.
+Provides mock factory functions so you don't repeat boilerplate in every spec: `createMockServerApiService()`, `createMockAppConfigService()`, `createMockAuthService()`, `createMockStreamService()` (a spec feeds its topics with `emitItem()`/`emitSeries()` and reads `subscribed`), `createMockAttributeCatalogService(catalog?)`, plus `translateTestingModule`.
 
 ```typescript
 providers: [
@@ -1021,7 +1049,7 @@ npm run doc:maps      # regenerate doc/maps.md from src/app (Section 20)
      loadChildren: () => import('./newfeature/newfeature.routes').then(r => r.NEWFEATURE_ROUTES),
    }
    ```
-4. Add a nav link in `top-navigation.component.html`.
+4. Add the page to `NAVIGATION` in `src/app/navigation.ts` (menu entry, title, tabs).
 5. Run `npm run doc:maps` so the route table in `doc/maps.md` includes the new page.
 
 ### Change how a service decides something
@@ -1056,7 +1084,7 @@ Earlier versions of this documentation carried hand-written lists: the backend e
 | Routes | Which URL shows which component, which guards protect it, which paths are redirects | `app.routes.ts`, `*/*.routes.ts` |
 | Backend endpoints per API service | Which method calls which HTTP verb and URL | `common/services/*-api.service.ts` |
 | Models | Which interfaces exist and which fields they declare | `common/models/*.ts` |
-| Dependencies | Which services a component or service injects, which provides its own `StreamService` | `inject(X)` calls, constructor parameters, `providers: [...]` |
+| Dependencies | Which services a component or service injects, which classes declare their own providers | `inject(X)` calls, constructor parameters, `providers: [...]` |
 | Source files | Which symbols a file exports, with the first sentence of its doc comment | every non-spec `.ts` file below `src/app` |
 
 **Regenerate** after structural changes, or when coming back to the project:

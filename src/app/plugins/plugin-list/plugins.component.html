@@ -1,6 +1,6 @@
 <div class="shngbody">
   <div class="shng-page-header">
-    <span>{{ 'MENU.PLUGINS_LIST' | translate }}</span>
+    <span class="shng-page-title">{{ 'MENU.PLUGINS_LIST' | translate }}</span>
     @if (spinner_display()) {
       <span
         style="margin-left: 1rem; font-size: var(--font-size-base); color: var(--text-muted); vertical-align: middle"
@@ -12,14 +12,14 @@
         &nbsp;{{ spinner_header() }}
       </span>
     }
-    <span style="position: relative; display: inline-block; margin-left: auto">
+    <span class="list-filter">
       <input
         pInputText
         type="text"
         [placeholder]="'FILTER' | translate"
         [value]="filterText()"
         (input)="onFilterChange($any($event.target).value)"
-        style="width: 220px; padding-right: 2rem"
+        class="list-filter-input"
       />
       @if (filterText()) {
         <span
@@ -38,7 +38,7 @@
     </span>
   </div>
   <div class="body-content shng-page-body">
-    @if (loading()) {
+    @if (loading() && !(phone() && plugininfo().length)) {
       <div style="display: flex; align-items: center; padding: 1rem 0; gap: 0.5rem; color: var(--text-muted)">
         <p-progressSpinner
           [style]="{ width: '24px', height: '24px' }"
@@ -47,7 +47,27 @@
         {{ 'PLUGIN.LOADINFO' | translate }}
       </div>
     }
-    @if (!loading()) {
+    @if (phone()) {
+      @if (!loading() || plugininfo().length) {
+        <app-record-list [groups]="recordGroups()">
+          <ng-template #recordActions let-configname>
+            @if (pluginOf(configname); as plugin) {
+              @if (plugin.stoppable) {
+                <button
+                  pButton
+                  type="button"
+                  [icon]="plugin.stopped ? 'fas fa-play' : 'fas fa-pause'"
+                  [severity]="plugin.stopped ? 'primary' : 'warn'"
+                  [label]="(plugin.stopped ? 'PLUGIN.START' : 'PLUGIN.STOP') | translate"
+                  [disabled]="spinner_display()"
+                  (click)="plugin.stopped ? startPlugin(configname) : stopPlugin(configname)"
+                ></button>
+              }
+            }
+          </ng-template>
+        </app-record-list>
+      }
+    } @else if (!loading()) {
       <table id="1" class="table table-striped table-hover shng-list-table">
         <thead>
           <tr class="shng_heading">

@@ -117,6 +117,16 @@ export class CreateItemDialogComponent {
     return computeMissingAncestors(this.newItemFullPath, this.newItemKnownPaths());
   }
 
+  /** The user's input, compared on back to notice unsaved changes. */
+  readonly formValue = () => [
+    this.newItemParent,
+    this.newItemName,
+    this.newItemType,
+    this.newItemPersist,
+    this.newItemFilename,
+    this.newItemAttributes,
+  ];
+
   open() {
     this.newItemParent = this.parentPath();
     this.newItemName = '';

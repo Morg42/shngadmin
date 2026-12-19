@@ -1,0 +1,22 @@
+.draft-notice {
+  position: fixed;
+  inset: auto var(--page-padding) calc(var(--page-padding) + env(safe-area-inset-bottom, 0px));
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 6px 6px 12px;
+  border: 1px solid var(--shng-border);
+  border-radius: 6px;
+  background-color: var(--shng-page-bg);
+  box-shadow: 0 2px 10px rgb(0 0 0 / 30%);
+}
+
+.draft-text {
+  flex: 1;
+}
+
+.draft-notice button {
+  min-width: 44px;
+  min-height: 44px;
+}

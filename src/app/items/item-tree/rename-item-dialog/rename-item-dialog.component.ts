@@ -89,6 +89,9 @@ export class RenameItemDialogComponent {
    *  item's own attributes. Passed straight through to
    *  Items.copy_item()'s include_children parameter. */
   renameItemCopyIncludeChildren = true;
+  /** The user's input, compared on back to notice unsaved changes. */
+  readonly formValue = () => [this.renameItemNewPathInput, this.renameItemCopyIncludeChildren];
+
   readonly renameItemError = signal('');
   /** True while a rename/create-missing-parent request is in flight —
    *  renaming can take a while if a plugin pauses to reconnect to real

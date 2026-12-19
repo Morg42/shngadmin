@@ -17,18 +17,27 @@ import { Title } from '@angular/platform-browser';
 import { Router, RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Accordion, AccordionContent, AccordionHeader, AccordionPanel } from 'primeng/accordion';
-import { MessageService, PrimeTemplate } from 'primeng/api';
+import { MenuItem, MessageService, PrimeTemplate } from 'primeng/api';
 import { Bind } from 'primeng/bind';
 import { ButtonDirective } from 'primeng/button';
 import { Dialog } from 'primeng/dialog';
 import { InputText } from 'primeng/inputtext';
+import { Menu } from 'primeng/menu';
 import { Message } from 'primeng/message';
 import { Ripple } from 'primeng/ripple';
 import { Tab, TabList, TabPanel, TabPanels, Tabs } from 'primeng/tabs';
 import { ToggleSwitch } from 'primeng/toggleswitch';
+import { RecordListComponent } from '../../common/components/record-list/record-list.component';
 import { DialogKeysDirective } from '../../common/directives/dialog-keys.directive';
+import { HeaderActionsDirective } from '../../common/directives/header-actions.directive';
+import { UrlTabsDirective } from '../../common/directives/url-tabs.directive';
 import { LogicsGroupType, LogicsinfoType } from '../../common/models/logics-info';
+import { RecordGroup } from '../../common/models/record-list';
 import { LogicsApiService } from '../../common/services/logics-api.service';
+import { ViewportService } from '../../common/services/viewport.service';
+import { injectTranslate } from '../../common/utils/translate.utils';
+import { PAGE_TABS } from '../../navigation';
+import { groupNames, logicRecord, logicRecordGroups } from './logic-records';
 
 interface LogicsResponse {
   groups: Record<string, Record<string, string>>;
@@ -44,6 +53,10 @@ interface LogicsResponse {
   providers: [],
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    HeaderActionsDirective,
+    Menu,
+    RecordListComponent,
+    UrlTabsDirective,
     Bind,
     Tabs,
     TabList,
@@ -69,12 +82,15 @@ interface LogicsResponse {
   ],
 })
 export class LogicsListComponent implements OnInit {
+  readonly tabs = PAGE_TABS.logics;
   private readonly destroyRef = inject(DestroyRef);
   private dataService = inject(LogicsApiService);
   private router = inject(Router);
   private translate = inject(TranslateService);
   private titleService = inject(Title);
   private messageService = inject(MessageService);
+  private readonly translateKey = injectTranslate();
+  protected readonly phone = inject(ViewportService).phone;
 
   /** Emits to re-fetch the logics list (after every state-changing action). */
   private readonly refresh$ = new Subject<void>();
@@ -94,7 +110,7 @@ export class LogicsListComponent implements OnInit {
             (Array.isArray(l.group) ? l.group.some((g) => g !== '') : l.group !== ''),
         );
         if (!anyGroup && localStorage.getItem('shng.logics.grouped') === null) {
-          this._grouped = false;
+          this._grouped.set(false);
         }
       }),
     ),
@@ -172,8 +188,7 @@ export class LogicsListComponent implements OnInit {
     const unknown = this.unknownGroupNames();
     const groups: LogicsGroupType[] = [];
     for (const logic of this.userlogics()) {
-      const names = Array.isArray(logic.group) ? logic.group : [logic.group ?? ''];
-      for (const name of names) {
+      for (const name of groupNames(logic)) {
         if (groups.find((g) => g.name === name) === undefined) {
           groups.push({
             name,
@@ -205,22 +220,48 @@ export class LogicsListComponent implements OnInit {
   readonly filteredUserLogics = computed(() => this.filterLogics(this.userlogics()));
   readonly filteredSysLogics = computed(() => this.filterLogics(this.systemlogics()));
 
-  private _grouped = true;
+  private readonly _grouped = signal(true);
   get grouped(): boolean {
-    return this._grouped;
+    return this._grouped();
   }
   set grouped(val: boolean) {
-    this._grouped = val;
+    this._grouped.set(val);
     localStorage.setItem('shng.logics.grouped', String(val));
   }
-  activeTabIndex = '0';
+  protected readonly userRecords = computed<RecordGroup[]>(() =>
+    logicRecordGroups(
+      {
+        user: this.filteredUserLogics(),
+        added: this.filterLogics(this.newlogics()),
+        groups: this.grouped && !this.nogroups() ? this.groupList() : undefined,
+      },
+      this.translateKey(),
+    ),
+  );
+  protected readonly systemRecords = computed<RecordGroup[]>(() => [
+    { records: this.filteredSysLogics().map((l) => logicRecord(l, this.translateKey())) },
+  ]);
+
+  /** Commands of the list that have no button of their own on phones. */
+  protected readonly listMenuItems = computed<MenuItem[]>(() => [
+    {
+      label: this.translateKey()('LOGICS.GROUPED'),
+      icon: this.grouped ? 'fas fa-check-square' : 'far fa-square',
+      command: () => (this.grouped = !this.grouped),
+    },
+  ]);
+  /** Commands of the opened logic that have no button of their own on phones. */
+  protected readonly logicMenuItems = signal<MenuItem[]>([]);
+
+  /** Id of the shown tab, see PAGE_TABS.logics. */
+  readonly activeTab = signal<string | number | undefined>(this.tabs[0].id);
 
   groupExpanded: number[] = [];
 
   showLogicDetails = false;
   selectedLogicWatchItems: string[] = [];
 
-  newlogic_display: boolean = false;
+  readonly newlogic_display = signal(false);
   newlogic_name: string = '';
   newlogic_filename: string = '';
   newlogic_add_enabled: boolean = true;
@@ -240,7 +281,7 @@ export class LogicsListComponent implements OnInit {
 
     // Restore persisted grouped preference; default true when groups exist
     const stored = localStorage.getItem('shng.logics.grouped');
-    this._grouped = stored !== null ? stored === 'true' : true;
+    this._grouped.set(stored !== null ? stored === 'true' : true);
 
     this.titleService.setTitle(this.translate.instant('MENU.LOGICS'));
   }
@@ -276,23 +317,17 @@ export class LogicsListComponent implements OnInit {
 
   /** Returns a comma-separated list of non-empty group names for display in the flat table. */
   groupLabel(logic: LogicsinfoType): string {
-    if (!logic.group) return '';
-    const groups = Array.isArray(logic.group) ? logic.group : [logic.group];
-    return groups.filter((g) => g !== '').join(', ');
+    return this.getGroupsArray(logic).join(', ');
   }
 
   /** Returns true if any of the logic's groups are not defined in logic_groups.yaml. */
   hasUnknownGroup(logic: LogicsinfoType): boolean {
-    if (!logic.group) return false;
-    const groups = Array.isArray(logic.group) ? logic.group : [logic.group];
-    return groups.some((g) => g !== '' && this.unknownGroupNames().has(g));
+    return this.getGroupsArray(logic).some((g) => this.isUnknownGroup(g));
   }
 
   /** Returns the non-empty group names of a logic as an array (for flat-list rendering). */
   getGroupsArray(logic: LogicsinfoType): string[] {
-    if (!logic.group) return [];
-    const groups = Array.isArray(logic.group) ? logic.group : [logic.group];
-    return groups.filter((g) => g !== '');
+    return groupNames(logic).filter((g) => g !== '');
   }
 
   /** Returns true if the given group name is not defined in logic_groups.yaml. */
@@ -345,6 +380,55 @@ export class LogicsListComponent implements OnInit {
 
   private refreshLogics() {
     this.refresh$.next();
+  }
+
+  /** Logic that is configured but not loaded, undefined for loaded ones. */
+  protected addedLogic(name: string): LogicsinfoType | undefined {
+    return this.newlogics().find((l) => l.name === name);
+  }
+
+  /** Loaded user logic of this name. */
+  protected userLogic(name: string): LogicsinfoType | undefined {
+    return this.userlogics().find((l) => l.name === name);
+  }
+
+  protected editLogic(logic: LogicsinfoType): void {
+    void this.router.navigate(['/logics/edit', logic.name + '|' + logic.filename]);
+  }
+
+  protected openLogicMenu(event: Event, menu: Menu, name: string): void {
+    const translate = this.translateKey();
+    const loaded = this.userLogic(name);
+    const logic = loaded ?? this.addedLogic(name);
+    if (!logic) return;
+    const loadedOnly: MenuItem[] = [
+      {
+        label: translate('LOGICS.RELOAD'),
+        icon: 'fas fa-sync',
+        command: () => this.reloadLogic(name),
+      },
+      {
+        label: translate('BUTTON.RENAME'),
+        icon: 'fa fa-pen',
+        command: () => this.openRenameDialog(name, logic.filename),
+      },
+      {
+        label: translate('LOGICS.UNLOAD'),
+        icon: 'fas fa-eject',
+        command: () => this.unloadLogic(name),
+      },
+      { separator: true },
+    ];
+    this.logicMenuItems.set([
+      ...(loaded ? loadedOnly : []),
+      {
+        label: translate('LOGICS.DELETE'),
+        icon: 'far fa-trash-alt',
+        styleClass: 'menu-item-danger',
+        command: () => this.deleteLogic(name, logic.filename),
+      },
+    ]);
+    menu.toggle(event);
   }
 
   triggerLogic(logicName: string) {
@@ -401,12 +485,15 @@ export class LogicsListComponent implements OnInit {
       });
   }
 
+  /** Input of the create dialog, for the draft that back leaves on phones. */
+  protected readonly newLogicValue = () => [this.newlogic_name, this.newlogic_filename];
+
   newLogic() {
     this.newlogic_name = '';
     this.newlogic_filename = '';
     this.newlogic_add_enabled = false;
 
-    this.newlogic_display = true;
+    this.newlogic_display.set(true);
   }
 
   onShow() {}
@@ -458,7 +545,7 @@ export class LogicsListComponent implements OnInit {
   }
 
   createLogic() {
-    this.newlogic_display = false;
+    this.newlogic_display.set(false);
     this.dataService
       .setLogicState(this.newlogic_name, 'create', this.newlogic_filename)
       .pipe(takeUntilDestroyed(this.destroyRef))

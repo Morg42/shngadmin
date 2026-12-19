@@ -1,5 +1,5 @@
 .shngbody {
-  height: calc(100vh - var(--navbar-height));
+  height: calc(100dvh - var(--navbar-height));
   width: 100%;
   margin: 0;
   padding: 0 var(--page-padding) var(--page-padding) var(--page-padding);
@@ -48,4 +48,15 @@
   border-top: 0;
   border-bottom: 0;
   overflow: auto;
+}
+
+/* Phones: save is in the header row, so the footer is only about the restart */
+@media (max-width: 600px) {
+  .body-footer:not(.restart-needed) {
+    display: none;
+  }
+  .body-footer,
+  .tab-content {
+    border: 0;
+  }
 }

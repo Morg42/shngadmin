@@ -70,7 +70,7 @@ describe('EditItemDialogComponent', () => {
     expect(component.editItemAttributes()).toEqual([]);
   });
 
-  it('reopening (visible false→true) rebuilds from the current itemDetails, discarding any unsaved edit', () => {
+  it('open() after closing rebuilds from the current itemDetails, discarding any unsaved edit', () => {
     fixture.componentRef.setInput('itemDetails', {
       path: 'a',
       type: 'num',
@@ -82,9 +82,9 @@ describe('EditItemDialogComponent', () => {
     component.editItemAttributes.set([{ key: 'eval', value: 'unsaved-edit' }]);
     expect(component.editItemAttributes()).toEqual([{ key: 'eval', value: 'unsaved-edit' }]);
 
-    component.visible.set(true);
+    component.open();
     component.visible.set(false);
-    component.visible.set(true);
+    component.open();
 
     expect(component.editItemAttributes()).toEqual([{ key: 'eval', value: '1' }]);
   });

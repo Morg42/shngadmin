@@ -1,20 +1,7 @@
 <div class="shngbody">
   <div style="position: relative">
     @if (pypiPending()) {
-      <div
-        class="shng-text-muted"
-        style="
-          position: absolute;
-          top: 0;
-          right: 1rem;
-          z-index: 4;
-          height: 52px;
-          display: flex;
-          align-items: center;
-          gap: 0.5rem;
-          font-size: var(--font-size-base);
-        "
-      >
+      <div class="shng-text-muted pypi-pending">
         <p-progressSpinner
           [style]="{ width: '16px', height: '16px' }"
           styleClass="plugin-loading-spinner"
@@ -22,15 +9,14 @@
         {{ 'SYSTEM.PYPI_DATA_PENDING' | translate }}
       </div>
     }
-    <p-tabs value="0" (valueChange)="onTabChange($event)">
+    <p-tabs [appUrlTabs]="tabs" (valueChange)="onTabChange($event)">
       <p-tablist>
-        <p-tab value="0">{{ 'SYSTEM.SYSTEMINFO' | translate }}</p-tab>
-        <p-tab value="1">{{ 'SYSTEM.CHARTS' | translate }}</p-tab>
-        <p-tab value="2">{{ 'SYSTEM.PYPI CHECK' | translate }}</p-tab>
-        <p-tab value="3">{{ 'SYSTEM.DISCLOSURES' | translate }}</p-tab>
+        @for (tab of tabs; track tab.id) {
+          <p-tab [value]="tab.id">{{ tab.label | translate }}</p-tab>
+        }
       </p-tablist>
       <p-tabpanels>
-        <p-tabpanel value="0">
+        <p-tabpanel value="info">
           <div class="shngsysinfo">
             <div class="info-header">
               <span></span>
@@ -175,7 +161,7 @@
           </div>
         </p-tabpanel>
 
-        <p-tabpanel value="1">
+        <p-tabpanel value="charts">
           <div class="shngcharts">
             <div class="charts-header"></div>
             <div class="charts-content">
@@ -240,367 +226,102 @@
           </div>
         </p-tabpanel>
 
-        <p-tabpanel value="2">
-          <div class="shngpypi">
-            <div class="pypi-header">
-              <table id="package_checkh" class="table shng-list-table shng-static-head">
-                <thead>
-                  <tr class="shng_heading">
-                    <th scope="col" style="min-width: 250px; width: 320px; border-top: 0">
-                      {{ 'SYSTEM.PYTHON_PACKAGE' | translate }}
-                    </th>
-                    <th scope="col" style="min-width: 150px; width: 250px; border-top: 0">
-                      {{ 'SYSTEM.MINIMUM VERSION' | translate }}
-                    </th>
-                    <th scope="col" class="shng-cell-alt" style="min-width: 150px; width: 250px; border-top: 0">
-                      {{ 'SYSTEM.INSTALLED VERSION' | translate }}
-                    </th>
-                    <th scope="col" style="min-width: 150px; width: 250px; border-top: 0">
-                      {{ 'SYSTEM.MAXIMUM VERSION' | translate }}
-                    </th>
-                    <th scope="col" style="min-width: 200px; width: 250px; border-top: 0">
-                      {{ 'SYSTEM.NEWEST VERSION' | translate }}
-                    </th>
-                  </tr>
-                </thead>
-              </table>
-            </div>
-
-            <div class="pypi-content">
-              <table id="package_check2" class="table shng-list-table shng-static-head">
-                <tbody>
-                  @if (loading()) {
-                    <tr>
-                      <td colspan="5">
-                        <p class="shng-text-xl" style="padding-top: 100px; text-align: center">Loading...</p>
-                      </td>
+        <p-tabpanel value="pypi">
+          @if (phone()) {
+            <app-record-list [groups]="pypiGroups()" />
+          } @else {
+            <div class="shngpypi">
+              <div class="pypi-header">
+                <table id="package_checkh" class="table shng-list-table shng-static-head">
+                  <thead>
+                    <tr class="shng_heading">
+                      <th scope="col" style="min-width: 250px; width: 320px; border-top: 0">
+                        {{ 'SYSTEM.PYTHON_PACKAGE' | translate }}
+                      </th>
+                      <th scope="col" style="min-width: 150px; width: 250px; border-top: 0">
+                        {{ 'SYSTEM.MINIMUM VERSION' | translate }}
+                      </th>
+                      <th scope="col" class="shng-cell-alt" style="min-width: 150px; width: 250px; border-top: 0">
+                        {{ 'SYSTEM.INSTALLED VERSION' | translate }}
+                      </th>
+                      <th scope="col" style="min-width: 150px; width: 250px; border-top: 0">
+                        {{ 'SYSTEM.MAXIMUM VERSION' | translate }}
+                      </th>
+                      <th scope="col" style="min-width: 200px; width: 250px; border-top: 0">
+                        {{ 'SYSTEM.NEWEST VERSION' | translate }}
+                      </th>
                     </tr>
-                  }
+                  </thead>
+                </table>
+              </div>
 
-                  <!-- is required (BASE) -->
-                  @for (pypipackage of pypiinfo(); track pypipackage.name) {
-                    @if (pypipackage.is_required === true) {
+              <div class="pypi-content">
+                <table id="package_check2" class="table shng-list-table shng-static-head">
+                  <tbody>
+                    @if (loading()) {
                       <tr>
-                        @if (pypipackage.pypi_doc_url === '') {
-                          <td class="py-1" style="min-width: 250px; width: 320px">{{ pypipackage.name }}</td>
-                        }
-                        @if (pypipackage.pypi_doc_url !== '') {
-                          <td class="py-1" style="min-width: 250px; width: 320px">
-                            <a target="_blank" class="text-shng-bold pypi_link" href="{{ pypipackage.pypi_doc_url }}">{{
-                              pypipackage.name
-                            }}</a>
-                          </td>
-                        }
-                        <td class="py-1" style="min-width: 150px; width: 250px">
-                          {{ pypipackage.vers_req_min || '*' }}
+                        <td colspan="5">
+                          <p class="shng-text-xl" style="padding-top: 100px; text-align: center">Loading...</p>
                         </td>
-
-                        @if (pypipackage.vers_ok && pypipackage.vers_recent) {
-                          <td class="py-1 shng-cell-alt shng-status-ok" style="min-width: 150px; width: 250px">
-                            {{ pypipackage.vers_installed }}
-                            <i title="{{ 'SYSTEM.VERS_OK_RECENT' | translate }}" class="fa fa-check-circle"></i>
-                          </td>
-                        }
-                        @if (pypipackage.vers_ok && !pypipackage.vers_recent) {
-                          <td class="py-1 shng-cell-alt" style="min-width: 150px; width: 250px">
-                            {{ pypipackage.vers_installed }}
-                            <i title="{{ 'SYSTEM.VERS_OK_NOT_RECENT' | translate }}" class="far fa-check-circle"></i>
-                          </td>
-                        }
-                        @if (!pypipackage.vers_ok && pypipackage.vers_installed === '-') {
-                          <td class="py-1" class="shng-cell-alt shng-status-error" style="min-width: 150px">
-                            {{ 'SYSTEM.MISSING' | translate }}
-                            <i title="{{ 'SYSTEM.VERS_MISSING' | translate }}" class="fa fa-times-circle"></i>
-                          </td>
-                        }
-                        @if (!pypipackage.vers_ok && pypipackage.vers_installed !== '-') {
-                          <td
-                            class="py-1"
-                            class="shng-cell-alt"
-                            style="min-width: 150px; width: 250px; color: var(--shng-red)"
-                          >
-                            {{ pypipackage.vers_installed }}
-                          </td>
-                        }
-
-                        @if (pypipackage.pypi_version_ok || pypipackage.vers_recent) {
-                          <td class="py-1" style="min-width: 150px; width: 250px">
-                            {{ pypipackage.vers_req_max || '*' }}
-                          </td>
-                        }
-                        @if (!pypipackage.pypi_version_ok && !pypipackage.vers_recent) {
-                          <td class="py-1" class="shng-status-ok" style="min-width: 150px; width: 250px">
-                            {{ pypipackage.vers_req_max || '*' }}
-                            <i title="{{ 'SYSTEM.VERS_OK_MAX_NOT_RECENT' | translate }}" class="fa fa-check-circle"></i>
-                          </td>
-                        }
-
-                        @if (
-                          (pypipackage.pypi_version_ok && pypipackage.vers_recent) || pypipackage.pypi_version === '--'
-                        ) {
-                          <td class="py-1" style="min-width: 200px; width: 250px">{{ pypipackage.pypi_version }}</td>
-                        }
-                        @if (
-                          pypipackage.pypi_version_ok && !pypipackage.vers_recent && pypipackage.pypi_version !== '--'
-                        ) {
-                          <td class="py-1" class="shng-status-ok" style="min-width: 200px; width: 250px">
-                            {{ pypipackage.pypi_version }}
-                            <i title="{{ 'SYSTEM.VERS_OK_RECENT' | translate }}" class="fa fa-check-circle"></i>
-                          </td>
-                        }
-                        @if (!pypipackage.pypi_version_ok && pypipackage.pypi_version !== '--') {
-                          <td class="py-1" style="min-width: 200px; width: 250px; color: var(--shng-red)">
-                            {{ pypipackage.pypi_version || 'SYSTEM.UNKNOWN' | translate }}
-                            <i title="{{ 'SYSTEM.VERS_NOT_OK' | translate }}" class="far fa-times-circle"></i>
-                          </td>
-                        }
                       </tr>
                     }
-                  }
-                  <tr>
-                    <td colspan="5"></td>
-                  </tr>
-                </tbody>
 
-                <!-- is required (PLUGINS) -->
-
-                @if (plugincount() > 0) {
-                  <thead>
-                    <tr class="shng_heading">
-                      <th class="py-1" colspan="5">
-                        {{ 'SYSTEM.PACKAGES_REQ_PLUGINS' | translate }}
-                      </th>
-                    </tr>
-                  </thead>
-
-                  <tbody>
+                    <!-- is required (BASE) -->
                     @for (pypipackage of pypiinfo(); track pypipackage.name) {
-                      @if (pypipackage.is_required_for_plugins === true) {
+                      @if (pypipackage.is_required === true) {
                         <tr>
                           @if (pypipackage.pypi_doc_url === '') {
-                            <td class="py-1">{{ pypipackage.name }}</td>
+                            <td class="py-1" style="min-width: 250px; width: 320px">{{ pypipackage.name }}</td>
                           }
                           @if (pypipackage.pypi_doc_url !== '') {
-                            <td class="py-1">
-                              <a target="_blank" href="{{ pypipackage.pypi_doc_url }}">{{ pypipackage.name }}</a>
+                            <td class="py-1" style="min-width: 250px; width: 320px">
+                              <a
+                                target="_blank"
+                                class="text-shng-bold pypi_link"
+                                href="{{ pypipackage.pypi_doc_url }}"
+                                >{{ pypipackage.name }}</a
+                              >
                             </td>
                           }
+                          <td class="py-1" style="min-width: 150px; width: 250px">
+                            {{ pypipackage.vers_req_min || '*' }}
+                          </td>
 
-                          <td class="py-1">{{ pypipackage.vers_req_min || '*' }}</td>
                           @if (pypipackage.vers_ok && pypipackage.vers_recent) {
-                            <td class="py-1" class="shng-cell-alt shng-status-ok">
+                            <td class="py-1 shng-cell-alt shng-status-ok" style="min-width: 150px; width: 250px">
                               {{ pypipackage.vers_installed }}
                               <i title="{{ 'SYSTEM.VERS_OK_RECENT' | translate }}" class="fa fa-check-circle"></i>
                             </td>
                           }
                           @if (pypipackage.vers_ok && !pypipackage.vers_recent) {
-                            <td class="py-1 shng-cell-alt">
+                            <td class="py-1 shng-cell-alt" style="min-width: 150px; width: 250px">
                               {{ pypipackage.vers_installed }}
                               <i title="{{ 'SYSTEM.VERS_OK_NOT_RECENT' | translate }}" class="far fa-check-circle"></i>
                             </td>
                           }
                           @if (!pypipackage.vers_ok && pypipackage.vers_installed === '-') {
-                            <td class="py-1" class="shng-cell-alt shng-status-error">
+                            <td class="py-1" class="shng-cell-alt shng-status-error" style="min-width: 150px">
                               {{ 'SYSTEM.MISSING' | translate }}
                               <i title="{{ 'SYSTEM.VERS_MISSING' | translate }}" class="fa fa-times-circle"></i>
                             </td>
                           }
                           @if (!pypipackage.vers_ok && pypipackage.vers_installed !== '-') {
-                            <td class="py-1" class="shng-cell-alt shng-status-error">
+                            <td
+                              class="py-1"
+                              class="shng-cell-alt"
+                              style="min-width: 150px; width: 250px; color: var(--shng-red)"
+                            >
                               {{ pypipackage.vers_installed }}
                             </td>
                           }
 
                           @if (pypipackage.pypi_version_ok || pypipackage.vers_recent) {
-                            <td class="py-1">{{ pypipackage.vers_req_max || '*' }}</td>
-                          }
-                          @if (!pypipackage.pypi_version_ok && !pypipackage.vers_recent) {
-                            <td class="py-1 shng-status-ok">
+                            <td class="py-1" style="min-width: 150px; width: 250px">
                               {{ pypipackage.vers_req_max || '*' }}
-                              <i
-                                title="{{ 'SYSTEM.VERS_OK_MAX_NOT_RECENT' | translate }}"
-                                class="fa fa-check-circle"
-                              ></i>
                             </td>
-                          }
-
-                          @if (pypipackage.pypi_version === '--') {
-                            <td class="py-1">{{ pypipackage.pypi_version }}</td>
-                          }
-                          @if (
-                            pypipackage.pypi_version_ok && pypipackage.vers_recent && pypipackage.pypi_version !== '--'
-                          ) {
-                            <td class="py-1">{{ pypipackage.pypi_version }}</td>
-                          }
-                          @if (
-                            pypipackage.pypi_version_ok && !pypipackage.vers_recent && pypipackage.pypi_version !== '--'
-                          ) {
-                            <td class="py-1 shng-status-ok">
-                              {{ pypipackage.pypi_version }}
-                              <i title="{{ 'SYSTEM.VERS_OK_RECENT' | translate }}" class="fa fa-check-circle"></i>
-                            </td>
-                          }
-                          @if (!pypipackage.pypi_version_ok && pypipackage.pypi_version !== '--') {
-                            <td class="py-1" class="shng-status-error">
-                              {{ pypipackage.pypi_version || 'SYSTEM.UNKNOWN' | translate }}
-                              <i title="{{ 'SYSTEM.VERS_NOT_OK' | translate }}" class="far fa-times-circle"></i>
-                            </td>
-                          }
-                        </tr>
-                      }
-                    }
-                    <tr>
-                      <td colspan="5"></td>
-                    </tr>
-                  </tbody>
-                }
-
-                <!-- is required (DOCUMENTAION) -->
-
-                @if (documentationcount() > 0) {
-                  <thead>
-                    <tr class="shng_heading">
-                      <th class="py-1" colspan="5">
-                        {{ 'SYSTEM.PACKAGES_REQ_DOCUMENTATION' | translate }}
-                      </th>
-                    </tr>
-                  </thead>
-
-                  <tbody>
-                    @for (pypipackage of pypiinfo(); track pypipackage.name) {
-                      @if (pypipackage.is_required_for_docbuild === true) {
-                        <tr>
-                          @if (pypipackage.pypi_doc_url === '') {
-                            <td class="py-1">{{ pypipackage.name }}</td>
-                          }
-                          @if (pypipackage.pypi_doc_url !== '') {
-                            <td class="py-1">
-                              <a target="_blank" class="text-shng pypi_link" href="{{ pypipackage.pypi_doc_url }}">{{
-                                pypipackage.name
-                              }}</a>
-                            </td>
-                          }
-                          <td class="py-1">{{ pypipackage.vers_req_min || '*' }}</td>
-
-                          @if (pypipackage.vers_ok && pypipackage.vers_recent) {
-                            <td class="py-1 shng-status-ok">
-                              {{ pypipackage.vers_installed }}
-                              <i title="{{ 'SYSTEM.VERS_OK_RECENT' | translate }}" class="fa fa-check-circle"></i>
-                            </td>
-                          }
-                          @if (pypipackage.vers_ok && !pypipackage.vers_recent) {
-                            <td class="py-1">
-                              {{ pypipackage.vers_installed }}
-                              <i title="{{ 'SYSTEM.VERS_OK_NOT_RECENT' | translate }}" class="far fa-check-circle"></i>
-                            </td>
-                          }
-                          @if (!pypipackage.vers_ok && pypipackage.vers_installed === '-') {
-                            <td class="py-1 shng-status-error">
-                              {{ 'SYSTEM.MISSING' | translate }}
-                              <i title="{{ 'SYSTEM.VERS_MISSING' | translate }}" class="fa fa-times-circle"></i>
-                            </td>
-                          }
-                          @if (!pypipackage.vers_ok && pypipackage.vers_installed !== '-') {
-                            <td class="py-1" class="shng-status-error">{{ pypipackage.vers_installed }}</td>
-                          }
-
-                          @if (pypipackage.pypi_version_ok || pypipackage.vers_recent) {
-                            <td class="py-1">{{ pypipackage.vers_req_max || '*' }}</td>
                           }
                           @if (!pypipackage.pypi_version_ok && !pypipackage.vers_recent) {
-                            <td class="py-1 shng-status-ok">
-                              {{ pypipackage.vers_req_max || '*' }}
-                              <i
-                                title="{{ 'SYSTEM.VERS_OK_MAX_NOT_RECENT' | translate }}"
-                                class="fa fa-check-circle"
-                              ></i>
-                            </td>
-                          }
-
-                          @if (pypipackage.pypi_version === '--') {
-                            <td class="py-1">{{ pypipackage.pypi_version }}</td>
-                          }
-                          @if (
-                            pypipackage.pypi_version_ok && pypipackage.vers_recent && pypipackage.pypi_version !== '--'
-                          ) {
-                            <td class="py-1">
-                              {{ pypipackage.pypi_version }}
-                              <i title="{{ 'SYSTEM.VERS_OK_RECENT' | translate }}" class="far fa-check-circle"></i>
-                            </td>
-                          }
-                          @if (
-                            pypipackage.pypi_version_ok && !pypipackage.vers_recent && pypipackage.pypi_version !== '--'
-                          ) {
-                            <td class="py-1 shng-status-ok">{{ pypipackage.pypi_version }}</td>
-                          }
-                          @if (!pypipackage.pypi_version_ok && pypipackage.pypi_version !== '--') {
-                            <td class="py-1" class="shng-status-error">
-                              {{ pypipackage.pypi_version || 'SYSTEM.UNKNOWN' | translate }}
-                              <i title="{{ 'SYSTEM.VERS_NOT_OK' | translate }}" class="far fa-times-circle"></i>
-                            </td>
-                          }
-                        </tr>
-                      }
-                    }
-                    <tr>
-                      <td colspan="5"></td>
-                    </tr>
-                  </tbody>
-                }
-
-                <!-- is required (TESTSUITE) -->
-
-                @if (testsuitecount() > 0) {
-                  <thead>
-                    <tr class="shng_heading">
-                      <th class="py-1" colspan="5">
-                        {{ 'SYSTEM.PACKAGES_REQ_TESTSUITE' | translate }}
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    @for (pypipackage of pypiinfo(); track pypipackage.name) {
-                      @if (pypipackage.is_required_for_testsuite === true) {
-                        <tr>
-                          @if (pypipackage.pypi_doc_url === '') {
-                            <td class="py-1">{{ pypipackage.name }}</td>
-                          }
-                          @if (pypipackage.pypi_doc_url !== '') {
-                            <td class="py-1">
-                              <a target="_blank" class="text-shng pypi_link" href="{{ pypipackage.pypi_doc_url }}">{{
-                                pypipackage.name
-                              }}</a>
-                            </td>
-                          }
-                          <td class="py-1">{{ pypipackage.vers_req_min || '*' }}</td>
-
-                          @if (pypipackage.vers_ok && pypipackage.vers_recent) {
-                            <td class="py-1 shng-status-ok">
-                              {{ pypipackage.vers_installed }}
-                              <i title="{{ 'SYSTEM.VERS_OK_RECENT' | translate }}" class="fa fa-check-circle"></i>
-                            </td>
-                          }
-                          @if (pypipackage.vers_ok && !pypipackage.vers_recent) {
-                            <td class="py-1">
-                              {{ pypipackage.vers_installed }}
-                              <i title="{{ 'SYSTEM.VERS_OK_NOT_RECENT' | translate }}" class="far fa-check-circle"></i>
-                            </td>
-                          }
-                          @if (!pypipackage.vers_ok && pypipackage.vers_installed === '-') {
-                            <td class="py-1 shng-status-error">
-                              {{ 'SYSTEM.MISSING' | translate }}
-                              <i title="{{ 'SYSTEM.VERS_MISSING' | translate }}" class="fa fa-times-circle"></i>
-                            </td>
-                          }
-                          @if (!pypipackage.vers_ok && pypipackage.vers_installed !== '-') {
-                            <td class="py-1" class="shng-status-error">{{ pypipackage.vers_installed }}</td>
-                          }
-
-                          @if (pypipackage.pypi_version_ok || pypipackage.vers_recent) {
-                            <td class="py-1">{{ pypipackage.vers_req_max || '*' }}</td>
-                          }
-                          @if (!pypipackage.pypi_version_ok && !pypipackage.vers_recent) {
-                            <td class="py-1 shng-status-ok">
+                            <td class="py-1" class="shng-status-ok" style="min-width: 150px; width: 250px">
                               {{ pypipackage.vers_req_max || '*' }}
                               <i
                                 title="{{ 'SYSTEM.VERS_OK_MAX_NOT_RECENT' | translate }}"
@@ -613,15 +334,18 @@
                             (pypipackage.pypi_version_ok && pypipackage.vers_recent) ||
                             pypipackage.pypi_version === '--'
                           ) {
-                            <td class="py-1">{{ pypipackage.pypi_version }}</td>
+                            <td class="py-1" style="min-width: 200px; width: 250px">{{ pypipackage.pypi_version }}</td>
                           }
                           @if (
                             pypipackage.pypi_version_ok && !pypipackage.vers_recent && pypipackage.pypi_version !== '--'
                           ) {
-                            <td class="py-1 shng-status-ok">{{ pypipackage.pypi_version }}</td>
+                            <td class="py-1" class="shng-status-ok" style="min-width: 200px; width: 250px">
+                              {{ pypipackage.pypi_version }}
+                              <i title="{{ 'SYSTEM.VERS_OK_RECENT' | translate }}" class="fa fa-check-circle"></i>
+                            </td>
                           }
                           @if (!pypipackage.pypi_version_ok && pypipackage.pypi_version !== '--') {
-                            <td class="py-1" class="shng-status-error">
+                            <td class="py-1" style="min-width: 200px; width: 250px; color: var(--shng-red)">
                               {{ pypipackage.pypi_version || 'SYSTEM.UNKNOWN' | translate }}
                               <i title="{{ 'SYSTEM.VERS_NOT_OK' | translate }}" class="far fa-times-circle"></i>
                             </td>
@@ -633,57 +357,349 @@
                       <td colspan="5"></td>
                     </tr>
                   </tbody>
-                }
 
-                <!-- is NOT required -->
+                  <!-- is required (PLUGINS) -->
 
-                @if (norequirementcount() > 0) {
-                  <thead>
-                    <tr class="shng_heading">
-                      <th class="py-1" colspan="5">
-                        {{ 'SYSTEM.PACKAGES_WO_REQ' | translate }}
-                      </th>
-                    </tr>
-                  </thead>
+                  @if (plugincount() > 0) {
+                    <thead>
+                      <tr class="shng_heading">
+                        <th class="py-1" colspan="5">
+                          {{ 'SYSTEM.PACKAGES_REQ_PLUGINS' | translate }}
+                        </th>
+                      </tr>
+                    </thead>
 
-                  <tbody>
-                    @for (pypipackage of pypiinfo(); track pypipackage.name) {
-                      @if (
-                        pypipackage.is_required === false &&
-                        pypipackage.is_required_for_plugins === false &&
-                        pypipackage.is_required_for_docbuild === false &&
-                        pypipackage.is_required_for_testsuite === false
-                      ) {
-                        <tr>
-                          @if (pypipackage.pypi_doc_url === '') {
-                            <td class="py-1">{{ pypipackage.name }}</td>
-                          }
-                          @if (pypipackage.pypi_doc_url !== '') {
-                            <td class="py-1">
-                              <a target="_blank" class="text-shng pypi_link" href="{{ pypipackage.pypi_doc_url }}">{{
-                                pypipackage.name
-                              }}</a>
-                            </td>
-                          }
+                    <tbody>
+                      @for (pypipackage of pypiinfo(); track pypipackage.name) {
+                        @if (pypipackage.is_required_for_plugins === true) {
+                          <tr>
+                            @if (pypipackage.pypi_doc_url === '') {
+                              <td class="py-1">{{ pypipackage.name }}</td>
+                            }
+                            @if (pypipackage.pypi_doc_url !== '') {
+                              <td class="py-1">
+                                <a target="_blank" href="{{ pypipackage.pypi_doc_url }}">{{ pypipackage.name }}</a>
+                              </td>
+                            }
 
-                          <td class="py-1">{{ pypipackage.vers_req_min || '-' }}</td>
+                            <td class="py-1">{{ pypipackage.vers_req_min || '*' }}</td>
+                            @if (pypipackage.vers_ok && pypipackage.vers_recent) {
+                              <td class="py-1" class="shng-cell-alt shng-status-ok">
+                                {{ pypipackage.vers_installed }}
+                                <i title="{{ 'SYSTEM.VERS_OK_RECENT' | translate }}" class="fa fa-check-circle"></i>
+                              </td>
+                            }
+                            @if (pypipackage.vers_ok && !pypipackage.vers_recent) {
+                              <td class="py-1 shng-cell-alt">
+                                {{ pypipackage.vers_installed }}
+                                <i
+                                  title="{{ 'SYSTEM.VERS_OK_NOT_RECENT' | translate }}"
+                                  class="far fa-check-circle"
+                                ></i>
+                              </td>
+                            }
+                            @if (!pypipackage.vers_ok && pypipackage.vers_installed === '-') {
+                              <td class="py-1" class="shng-cell-alt shng-status-error">
+                                {{ 'SYSTEM.MISSING' | translate }}
+                                <i title="{{ 'SYSTEM.VERS_MISSING' | translate }}" class="fa fa-times-circle"></i>
+                              </td>
+                            }
+                            @if (!pypipackage.vers_ok && pypipackage.vers_installed !== '-') {
+                              <td class="py-1" class="shng-cell-alt shng-status-error">
+                                {{ pypipackage.vers_installed }}
+                              </td>
+                            }
 
-                          <td class="py-1">{{ pypipackage.vers_installed }}</td>
+                            @if (pypipackage.pypi_version_ok || pypipackage.vers_recent) {
+                              <td class="py-1">{{ pypipackage.vers_req_max || '*' }}</td>
+                            }
+                            @if (!pypipackage.pypi_version_ok && !pypipackage.vers_recent) {
+                              <td class="py-1 shng-status-ok">
+                                {{ pypipackage.vers_req_max || '*' }}
+                                <i
+                                  title="{{ 'SYSTEM.VERS_OK_MAX_NOT_RECENT' | translate }}"
+                                  class="fa fa-check-circle"
+                                ></i>
+                              </td>
+                            }
 
-                          <td class="py-1">{{ pypipackage.vers_req_max || '-' }}</td>
-                          <td class="py-1">{{ pypipackage.pypi_version }}</td>
-                        </tr>
+                            @if (pypipackage.pypi_version === '--') {
+                              <td class="py-1">{{ pypipackage.pypi_version }}</td>
+                            }
+                            @if (
+                              pypipackage.pypi_version_ok &&
+                              pypipackage.vers_recent &&
+                              pypipackage.pypi_version !== '--'
+                            ) {
+                              <td class="py-1">{{ pypipackage.pypi_version }}</td>
+                            }
+                            @if (
+                              pypipackage.pypi_version_ok &&
+                              !pypipackage.vers_recent &&
+                              pypipackage.pypi_version !== '--'
+                            ) {
+                              <td class="py-1 shng-status-ok">
+                                {{ pypipackage.pypi_version }}
+                                <i title="{{ 'SYSTEM.VERS_OK_RECENT' | translate }}" class="fa fa-check-circle"></i>
+                              </td>
+                            }
+                            @if (!pypipackage.pypi_version_ok && pypipackage.pypi_version !== '--') {
+                              <td class="py-1" class="shng-status-error">
+                                {{ pypipackage.pypi_version || 'SYSTEM.UNKNOWN' | translate }}
+                                <i title="{{ 'SYSTEM.VERS_NOT_OK' | translate }}" class="far fa-times-circle"></i>
+                              </td>
+                            }
+                          </tr>
+                        }
                       }
-                    }
-                  </tbody>
-                }
-              </table>
+                      <tr>
+                        <td colspan="5"></td>
+                      </tr>
+                    </tbody>
+                  }
+
+                  <!-- is required (DOCUMENTAION) -->
+
+                  @if (documentationcount() > 0) {
+                    <thead>
+                      <tr class="shng_heading">
+                        <th class="py-1" colspan="5">
+                          {{ 'SYSTEM.PACKAGES_REQ_DOCUMENTATION' | translate }}
+                        </th>
+                      </tr>
+                    </thead>
+
+                    <tbody>
+                      @for (pypipackage of pypiinfo(); track pypipackage.name) {
+                        @if (pypipackage.is_required_for_docbuild === true) {
+                          <tr>
+                            @if (pypipackage.pypi_doc_url === '') {
+                              <td class="py-1">{{ pypipackage.name }}</td>
+                            }
+                            @if (pypipackage.pypi_doc_url !== '') {
+                              <td class="py-1">
+                                <a target="_blank" class="text-shng pypi_link" href="{{ pypipackage.pypi_doc_url }}">{{
+                                  pypipackage.name
+                                }}</a>
+                              </td>
+                            }
+                            <td class="py-1">{{ pypipackage.vers_req_min || '*' }}</td>
+
+                            @if (pypipackage.vers_ok && pypipackage.vers_recent) {
+                              <td class="py-1 shng-status-ok">
+                                {{ pypipackage.vers_installed }}
+                                <i title="{{ 'SYSTEM.VERS_OK_RECENT' | translate }}" class="fa fa-check-circle"></i>
+                              </td>
+                            }
+                            @if (pypipackage.vers_ok && !pypipackage.vers_recent) {
+                              <td class="py-1">
+                                {{ pypipackage.vers_installed }}
+                                <i
+                                  title="{{ 'SYSTEM.VERS_OK_NOT_RECENT' | translate }}"
+                                  class="far fa-check-circle"
+                                ></i>
+                              </td>
+                            }
+                            @if (!pypipackage.vers_ok && pypipackage.vers_installed === '-') {
+                              <td class="py-1 shng-status-error">
+                                {{ 'SYSTEM.MISSING' | translate }}
+                                <i title="{{ 'SYSTEM.VERS_MISSING' | translate }}" class="fa fa-times-circle"></i>
+                              </td>
+                            }
+                            @if (!pypipackage.vers_ok && pypipackage.vers_installed !== '-') {
+                              <td class="py-1" class="shng-status-error">{{ pypipackage.vers_installed }}</td>
+                            }
+
+                            @if (pypipackage.pypi_version_ok || pypipackage.vers_recent) {
+                              <td class="py-1">{{ pypipackage.vers_req_max || '*' }}</td>
+                            }
+                            @if (!pypipackage.pypi_version_ok && !pypipackage.vers_recent) {
+                              <td class="py-1 shng-status-ok">
+                                {{ pypipackage.vers_req_max || '*' }}
+                                <i
+                                  title="{{ 'SYSTEM.VERS_OK_MAX_NOT_RECENT' | translate }}"
+                                  class="fa fa-check-circle"
+                                ></i>
+                              </td>
+                            }
+
+                            @if (pypipackage.pypi_version === '--') {
+                              <td class="py-1">{{ pypipackage.pypi_version }}</td>
+                            }
+                            @if (
+                              pypipackage.pypi_version_ok &&
+                              pypipackage.vers_recent &&
+                              pypipackage.pypi_version !== '--'
+                            ) {
+                              <td class="py-1">
+                                {{ pypipackage.pypi_version }}
+                                <i title="{{ 'SYSTEM.VERS_OK_RECENT' | translate }}" class="far fa-check-circle"></i>
+                              </td>
+                            }
+                            @if (
+                              pypipackage.pypi_version_ok &&
+                              !pypipackage.vers_recent &&
+                              pypipackage.pypi_version !== '--'
+                            ) {
+                              <td class="py-1 shng-status-ok">{{ pypipackage.pypi_version }}</td>
+                            }
+                            @if (!pypipackage.pypi_version_ok && pypipackage.pypi_version !== '--') {
+                              <td class="py-1" class="shng-status-error">
+                                {{ pypipackage.pypi_version || 'SYSTEM.UNKNOWN' | translate }}
+                                <i title="{{ 'SYSTEM.VERS_NOT_OK' | translate }}" class="far fa-times-circle"></i>
+                              </td>
+                            }
+                          </tr>
+                        }
+                      }
+                      <tr>
+                        <td colspan="5"></td>
+                      </tr>
+                    </tbody>
+                  }
+
+                  <!-- is required (TESTSUITE) -->
+
+                  @if (testsuitecount() > 0) {
+                    <thead>
+                      <tr class="shng_heading">
+                        <th class="py-1" colspan="5">
+                          {{ 'SYSTEM.PACKAGES_REQ_TESTSUITE' | translate }}
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (pypipackage of pypiinfo(); track pypipackage.name) {
+                        @if (pypipackage.is_required_for_testsuite === true) {
+                          <tr>
+                            @if (pypipackage.pypi_doc_url === '') {
+                              <td class="py-1">{{ pypipackage.name }}</td>
+                            }
+                            @if (pypipackage.pypi_doc_url !== '') {
+                              <td class="py-1">
+                                <a target="_blank" class="text-shng pypi_link" href="{{ pypipackage.pypi_doc_url }}">{{
+                                  pypipackage.name
+                                }}</a>
+                              </td>
+                            }
+                            <td class="py-1">{{ pypipackage.vers_req_min || '*' }}</td>
+
+                            @if (pypipackage.vers_ok && pypipackage.vers_recent) {
+                              <td class="py-1 shng-status-ok">
+                                {{ pypipackage.vers_installed }}
+                                <i title="{{ 'SYSTEM.VERS_OK_RECENT' | translate }}" class="fa fa-check-circle"></i>
+                              </td>
+                            }
+                            @if (pypipackage.vers_ok && !pypipackage.vers_recent) {
+                              <td class="py-1">
+                                {{ pypipackage.vers_installed }}
+                                <i
+                                  title="{{ 'SYSTEM.VERS_OK_NOT_RECENT' | translate }}"
+                                  class="far fa-check-circle"
+                                ></i>
+                              </td>
+                            }
+                            @if (!pypipackage.vers_ok && pypipackage.vers_installed === '-') {
+                              <td class="py-1 shng-status-error">
+                                {{ 'SYSTEM.MISSING' | translate }}
+                                <i title="{{ 'SYSTEM.VERS_MISSING' | translate }}" class="fa fa-times-circle"></i>
+                              </td>
+                            }
+                            @if (!pypipackage.vers_ok && pypipackage.vers_installed !== '-') {
+                              <td class="py-1" class="shng-status-error">{{ pypipackage.vers_installed }}</td>
+                            }
+
+                            @if (pypipackage.pypi_version_ok || pypipackage.vers_recent) {
+                              <td class="py-1">{{ pypipackage.vers_req_max || '*' }}</td>
+                            }
+                            @if (!pypipackage.pypi_version_ok && !pypipackage.vers_recent) {
+                              <td class="py-1 shng-status-ok">
+                                {{ pypipackage.vers_req_max || '*' }}
+                                <i
+                                  title="{{ 'SYSTEM.VERS_OK_MAX_NOT_RECENT' | translate }}"
+                                  class="fa fa-check-circle"
+                                ></i>
+                              </td>
+                            }
+
+                            @if (
+                              (pypipackage.pypi_version_ok && pypipackage.vers_recent) ||
+                              pypipackage.pypi_version === '--'
+                            ) {
+                              <td class="py-1">{{ pypipackage.pypi_version }}</td>
+                            }
+                            @if (
+                              pypipackage.pypi_version_ok &&
+                              !pypipackage.vers_recent &&
+                              pypipackage.pypi_version !== '--'
+                            ) {
+                              <td class="py-1 shng-status-ok">{{ pypipackage.pypi_version }}</td>
+                            }
+                            @if (!pypipackage.pypi_version_ok && pypipackage.pypi_version !== '--') {
+                              <td class="py-1" class="shng-status-error">
+                                {{ pypipackage.pypi_version || 'SYSTEM.UNKNOWN' | translate }}
+                                <i title="{{ 'SYSTEM.VERS_NOT_OK' | translate }}" class="far fa-times-circle"></i>
+                              </td>
+                            }
+                          </tr>
+                        }
+                      }
+                      <tr>
+                        <td colspan="5"></td>
+                      </tr>
+                    </tbody>
+                  }
+
+                  <!-- is NOT required -->
+
+                  @if (norequirementcount() > 0) {
+                    <thead>
+                      <tr class="shng_heading">
+                        <th class="py-1" colspan="5">
+                          {{ 'SYSTEM.PACKAGES_WO_REQ' | translate }}
+                        </th>
+                      </tr>
+                    </thead>
+
+                    <tbody>
+                      @for (pypipackage of pypiinfo(); track pypipackage.name) {
+                        @if (
+                          pypipackage.is_required === false &&
+                          pypipackage.is_required_for_plugins === false &&
+                          pypipackage.is_required_for_docbuild === false &&
+                          pypipackage.is_required_for_testsuite === false
+                        ) {
+                          <tr>
+                            @if (pypipackage.pypi_doc_url === '') {
+                              <td class="py-1">{{ pypipackage.name }}</td>
+                            }
+                            @if (pypipackage.pypi_doc_url !== '') {
+                              <td class="py-1">
+                                <a target="_blank" class="text-shng pypi_link" href="{{ pypipackage.pypi_doc_url }}">{{
+                                  pypipackage.name
+                                }}</a>
+                              </td>
+                            }
+
+                            <td class="py-1">{{ pypipackage.vers_req_min || '-' }}</td>
+
+                            <td class="py-1">{{ pypipackage.vers_installed }}</td>
+
+                            <td class="py-1">{{ pypipackage.vers_req_max || '-' }}</td>
+                            <td class="py-1">{{ pypipackage.pypi_version }}</td>
+                          </tr>
+                        }
+                      }
+                    </tbody>
+                  }
+                </table>
+              </div>
+              <div class="pypi-footer"></div>
             </div>
-            <div class="pypi-footer"></div>
-          </div>
+          }
         </p-tabpanel>
 
-        <p-tabpanel value="3">
+        <p-tabpanel value="disclosures">
           <div class="shngdisclosure">
             <div class="shngdisclosure-text">{{ licenseText() }}</div>
           </div>

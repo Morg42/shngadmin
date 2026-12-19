@@ -4,6 +4,7 @@
 <p-dialog
   header="{{ 'ITEMS.SYNC_NEW_ITEMS' | translate }}"
   [(visible)]="visible"
+  fullScreenOnPhone
   [modal]="true"
   [style]="{ width: '950px', minWidth: '500px' }"
   [baseZIndex]="10000"
@@ -195,6 +196,7 @@
       type="button"
       severity="secondary"
       data-dialog-focus
+      class="shng-cancel"
       label="{{ 'BUTTON.CLOSE' | translate }}"
       (click)="visible.set(false)"
     ></button>

@@ -1,0 +1,26 @@
+<div class="list-pane" [inert]="phone() && detailOpen()">
+  <ng-content select="[slot=list]" />
+</div>
+<section class="detail-pane" [class.detail-pane-open]="detailOpen()">
+  <div class="card">
+    <div class="card-header p-1 shng_heading detail-header">
+      @if (phone()) {
+        <button
+          pButton
+          type="button"
+          class="detail-back"
+          severity="secondary"
+          [text]="true"
+          icon="fas fa-arrow-left"
+          [attr.aria-label]="'BUTTON.BACK' | translate"
+          (click)="panes.back()"
+        ></button>
+      }
+      <strong>{{ detailTitle() }}</strong>
+      <div class="detail-actions shng-toolbar">
+        <ng-content select="[slot=detail-actions]" />
+      </div>
+    </div>
+    <ng-content select="[slot=detail]" />
+  </div>
+</section>

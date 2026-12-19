@@ -1,11 +1,12 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, InjectionToken, inject } from '@angular/core';
 
-import { of } from 'rxjs';
+import { Observable, of } from 'rxjs';
 import { catchError, map, tap } from 'rxjs/operators';
 
 import { TranslateService } from '@ngx-translate/core';
 import { ServerInfo } from '../models/server-info';
+import { ServiceStatus } from '../models/service-status';
 import { AppConfigService } from './app-config.service';
 import { LogService } from './log.service';
 import { SharedService } from './shared.service';
@@ -226,6 +227,21 @@ export class ServerApiService {
           err?.error?.error || err.message || err,
         );
         return of({});
+      }),
+    );
+  }
+
+  /** State of the helper programs; null if it could not be read. */
+  getServices(): Observable<ServiceStatus[] | null> {
+    const url = this.appConfig.apiUrl + 'server/services';
+    return this.http.get<{ services: ServiceStatus[] }>(url).pipe(
+      map((response) => response.services),
+      catchError((err: HttpErrorResponse) => {
+        this.log.error(
+          'ServerApiService.getServices(): Could not read services - ',
+          err?.error?.error || err.message || err,
+        );
+        return of(null);
       }),
     );
   }

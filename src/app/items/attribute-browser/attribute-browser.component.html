@@ -4,6 +4,7 @@
 <p-dialog
   header="{{ 'ITEMS.BROWSE_ATTRIBUTES_TITLE' | translate }}"
   [(visible)]="visible"
+  fullScreenOnPhone
   [modal]="true"
   [style]="{ width: '600px', minWidth: '350px', height: '600px' }"
   [baseZIndex]="10001"
@@ -40,6 +41,7 @@
       pButton
       type="button"
       severity="secondary"
+      class="shng-cancel"
       label="{{ 'BUTTON.CLOSE' | translate }}"
       (click)="visible.set(false)"
     ></button>

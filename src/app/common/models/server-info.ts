@@ -30,10 +30,6 @@ export interface ServerInfo {
   system_power_available: boolean;
   core_pull_available: boolean;
   plugins_pull_available: boolean;
-  daemon_knx: string;
-  daemon_ow: string;
-  daemon_mqtt: string;
-  daemon_node_red: string;
   backup_stem: string;
   last_backup: string;
 }

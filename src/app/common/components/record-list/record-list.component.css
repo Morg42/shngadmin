@@ -1,0 +1,109 @@
+:host {
+  display: flex;
+  height: 100%;
+  min-height: 0;
+}
+
+.records,
+.record-details {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.records ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.records-heading {
+  margin: 0;
+  padding: 16px var(--page-padding) 6px;
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.record {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 6px var(--page-padding);
+  border: 0;
+  border-bottom: 1px solid var(--shng-border);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+.record:active,
+.record[aria-current] {
+  background: var(--shng-cell-alt-bg);
+}
+
+.record-text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.record-name,
+.record-note {
+  display: block;
+}
+
+.record-note {
+  font-size: var(--font-size-sm);
+}
+
+.records-empty {
+  padding: 16px var(--page-padding);
+}
+
+.record-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 10px var(--page-padding);
+  border-bottom: 1px solid var(--shng-border);
+}
+
+.record-actions:empty {
+  display: none;
+}
+
+.record-note,
+.record-value,
+.record-muted,
+.record-more {
+  color: var(--text-muted);
+}
+
+.record-more {
+  font-size: 0.8em;
+}
+
+.tone-ok {
+  color: var(--shng-green);
+}
+
+.tone-warning {
+  color: var(--shng-orange);
+}
+
+.tone-error {
+  color: var(--shng-red);
+}
+
+/* Long values, such as of list items, leave room for the name */
+.record-value {
+  max-width: 45%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

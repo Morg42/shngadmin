@@ -78,7 +78,7 @@ export type CmCompletionSource = (
         top: 0;
         left: 0;
         width: 100vw !important;
-        height: 100vh !important;
+        height: 100dvh !important;
         z-index: 9999;
         background: Canvas;
       }
@@ -199,7 +199,7 @@ export class CodeEditorComponent implements OnInit, AfterViewInit, OnChanges, On
     }
     if (changes['readOnly'] && !changes['readOnly'].firstChange) {
       this._view.dispatch({
-        effects: this.readOnlyComp.reconfigure(EditorState.readOnly.of(this.readOnly())),
+        effects: this.readOnlyComp.reconfigure(this._readOnlyExtension()),
       });
     }
     if (changes['lineNums'] && !changes['lineNums'].firstChange) {
@@ -363,6 +363,17 @@ export class CodeEditorComponent implements OnInit, AfterViewInit, OnChanges, On
     return offset > 0 ? lineNumbers({ formatNumber: (n) => String(n + offset) }) : lineNumbers();
   }
 
+  /** Read-only text is no input field, so touch devices open no keyboard; it
+   *  stays focusable for the key bindings (search, fullscreen, copy). */
+  private _readOnlyExtension(): Extension {
+    if (!this.readOnly()) return [];
+    return [
+      EditorState.readOnly.of(true),
+      EditorView.editable.of(false),
+      EditorView.contentAttributes.of({ tabindex: '0' }),
+    ];
+  }
+
   private _completionExtension(): Extension {
     const completionSource = this.completionSource();
     if (!completionSource) return autocompletion();
@@ -444,7 +455,7 @@ export class CodeEditorComponent implements OnInit, AfterViewInit, OnChanges, On
 
     const extensions: Extension[] = [
       EditorView.theme({ '.cm-scroller': { overflow: 'auto' } }),
-      this.readOnlyComp.of(EditorState.readOnly.of(this.readOnly())),
+      this.readOnlyComp.of(this._readOnlyExtension()),
       this.lineNumComp.of(this._lineNumsExtension()),
       this.lineWrapComp.of(this._lineWrapping ? EditorView.lineWrapping : []),
       this.completionComp.of(this._completionExtension()),

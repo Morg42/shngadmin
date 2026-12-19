@@ -9,6 +9,7 @@ import {
   linkedSignal,
   model,
   output,
+  signal,
   viewChildren,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -33,15 +34,9 @@ import { AttributeBrowserComponent } from '../../attribute-browser/attribute-bro
 import { AttributeValueInputComponent } from '../../attribute-value-input/attribute-value-input.component';
 import { itemOperationErrorMessage } from '../item-operation-error.utils';
 
-/** Extracted from ItemTreeComponent's edit-item flow. Same shape as
- *  CreateItemDialogComponent (B4), but reactive rather than an imperative
- *  open() - editItemType/editItemAttributes/editItemError are linkedSignals
- *  rebuilt from itemDetails() whenever the dialog (re)opens, matching
- *  PluginParameterDialogComponent's established pattern (reading visible()
- *  purely for dependency-tracking, to force a fresh rebuild on every open
- *  even when reopening the same item without an intervening reload -
- *  discarding any unsaved local edits exactly like the original's
- *  unconditional per-click rebuild did). */
+/** Edits the attributes of an existing item. The input (editItemType,
+ *  editItemAttributes) starts from itemDetails() on every open() and whenever
+ *  itemDetails() changes. */
 @Component({
   selector: 'app-edit-item-dialog',
   templateUrl: './edit-item-dialog.component.html',
@@ -72,6 +67,9 @@ export class EditItemDialogComponent {
   readonly visible = model(false);
   readonly saved = output<string>();
 
+  /** Makes every open() start from itemDetails() again; showing the dialog by `visible` keeps the input. */
+  private readonly openCount = signal(0);
+
   filteredAttributeNames: string[] = [];
 
   /** The parent triggers this via a ViewChild call (from the "⋮" menu's
@@ -84,6 +82,7 @@ export class EditItemDialogComponent {
    *  open() (B4) and AttributeBrowserComponent's open() (B3), sidesteps
    *  that entirely. */
   open() {
+    this.openCount.update((count) => count + 1);
     this.visible.set(true);
   }
 
@@ -93,14 +92,14 @@ export class EditItemDialogComponent {
    *  silently omits core attributes like type/eval/trigger entirely — using
    *  it here would reset them to their defaults on save. */
   readonly editItemType = linkedSignal<string>(() => {
-    this.visible();
+    this.openCount();
     const details = this.itemDetails();
     const config = details?.editable_config ?? {};
     return (config['type'] as string) ?? details?.type ?? 'str';
   });
 
   readonly editItemAttributes = linkedSignal<{ key: string; value: unknown }[]>(() => {
-    this.visible();
+    this.openCount();
     const config = this.itemDetails()?.editable_config ?? {};
     return Object.entries(config)
       .filter(([key]) => !AttributeCatalogService.ATTRIBUTES_WITH_DEDICATED_FIELDS.includes(key))
@@ -108,9 +107,12 @@ export class EditItemDialogComponent {
   });
 
   readonly editItemError = linkedSignal<string>(() => {
-    this.visible();
+    this.openCount();
     return '';
   });
+
+  /** The user's input, compared on back to notice unsaved changes. */
+  readonly formValue = () => [this.editItemType(), this.editItemAttributes()];
 
   addEditAttributeRow() {
     this.editItemAttributes.update((rows) => [...rows, { key: '', value: '' }]);

@@ -2,6 +2,7 @@ import { DestroyRef, Directive, DOCUMENT, inject, OnInit, output } from '@angula
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Dialog } from 'primeng/dialog';
 import { ZIndexUtils } from 'primeng/utils';
+import { DialogPaneDirective } from './dialog-pane.directive';
 
 /** `<input>` types that take free text and treat Enter as "done with this field". */
 const TEXT_INPUT_TYPES: ReadonlySet<string> = new Set([
@@ -65,9 +66,17 @@ function isExpandedCombobox(target: EventTarget | null): boolean {
  * the focus; without one, PrimeNG's default (first focusable element of the
  * content, then footer, then header) applies. A static `[focusOnShow]="false"`
  * disables both, for dialogs that focus on their own.
+ *
+ * Also applies DialogPaneDirective, which lets the browser's back close the
+ * dialog on phones.
  */
-// eslint-disable-next-line @angular-eslint/directive-selector -- applies to every p-dialog of an importing component, no opt-in attribute
-@Directive({ selector: 'p-dialog' })
+@Directive({
+  // eslint-disable-next-line @angular-eslint/directive-selector -- applies to every p-dialog of an importing component, no opt-in attribute
+  selector: 'p-dialog',
+  hostDirectives: [
+    { directive: DialogPaneDirective, inputs: ['visible', 'fullScreenOnPhone', 'formValue'] },
+  ],
+})
 export class DialogKeysDirective implements OnInit {
   private readonly dialog = inject(Dialog);
   private readonly document = inject(DOCUMENT);

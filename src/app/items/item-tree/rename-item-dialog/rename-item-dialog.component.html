@@ -4,6 +4,8 @@
 <p-dialog
   header="{{ (isCopy() ? 'BUTTON.COPY' : 'BUTTON.RENAME') | translate }}"
   [(visible)]="visible"
+  fullScreenOnPhone
+  [formValue]="formValue"
   (dialogSubmit)="submitRenameItem()"
   [modal]="true"
   [style]="{ width: '750px', minWidth: '450px' }"
@@ -115,6 +117,7 @@
           type="button"
           severity="secondary"
           [disabled]="renameItemSubmitting()"
+          class="shng-cancel"
           label="{{ 'BUTTON.ABORT' | translate }}"
           (click)="visible.set(false)"
         ></button>

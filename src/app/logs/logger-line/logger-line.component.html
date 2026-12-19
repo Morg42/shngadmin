@@ -1,128 +1,158 @@
-@if (loggerActive()) {
-  <td class="py-1">{{ loggerName }}</td>
-
-  <td class="py-1">
-    @if (loggerName !== 'root') {
-      <p-select
-        [options]="levelOptions"
-        [showClear]="false"
-        placeholder="{{ levelDefault }}"
-        [(ngModel)]="logger.active.level"
-        (ngModelChange)="levelChanged(loggerName, $event)"
-      ></p-select>
-    }
-    @if (loggerName === 'root') {
-      <a
-        ><b>{{ logger.active.level }}</b></a
-      >
-    }
-  </td>
-
-  @if (logger.handlers === undefined || logger.handlers.length === 0) {
-    <td class="py-1" colspan="2">
-      <a>( --> logger '{{ getParent(loggerName) }}' )</a>
-    </td>
+@if (controlsOnly()) {
+  @if (loggerActive() && loggerName !== 'root') {
+    <p-select
+      [options]="levelOptions"
+      [ariaLabel]="'LOGGERS.LEVEL' | translate"
+      [(ngModel)]="logger.active.level"
+      (ngModelChange)="levelChanged(loggerName, $event)"
+    ></p-select>
+  } @else {
+    <b>{{ logger.active.level }}</b>
   }
-  @if (!(logger.handlers === undefined || logger.handlers.length === 0)) {
-    <td class="py-1">
-      @if (logger.propagate === false) {
-        <a
-          ><b>{{ 'LOGGERS.NO_PROPAGATION' | translate }}</b></a
-        ><br />
-      }
-      @for (h of logger.handlers; track h; let i = $index) {
-        <a>{{ h }}</a>
-        @if (h !== '' && i < logger.handlers.length - 1) {
-          ,<br />
-        }
-      }
-    </td>
-    <td class="py-1">
-      @if (logger.propagate === false) {
-        <a
-          ><b>{{ 'LOGGERS.NO_PROPAGATION_2' | translate }}</b></a
-        ><br />
-      }
-      @for (ah of logger.active.handlers; track ah; let i = $index) {
-        <a>{{ ah }}</a>
-        @if (ah !== '' && i < logger.active.handlers.length - 1) {
-          ,<br />
-        }
-      }
-    </td>
-  }
-}
-
-@if (!loggerActive()) {
-  <td class="py-1 shng-text-muted">{{ loggerName }}</td>
-  <td class="py-1 shng-text-muted">
-    <a>{{ logger.active.level }}</a>
-    <!--
-        <p-select [options]="levelOptions" [showClear]="false" placeholder="{{levelDefault}}" [(ngModel)]="loggers[l].active.level" (ngModelChange)="levelChanged(l, $event)"></p-select>
-        -->
-  </td>
-
-  @if (logger.handlers === undefined || logger.handlers.length === 0) {
-    <td class="py-1 shng-text-muted" colspan="2">
-      <a>( --> logger '{{ getParent(loggerName) }}' )</a>
-    </td>
-  }
-  @if (!(logger.handlers === undefined || logger.handlers.length === 0)) {
-    <td class="py-1 shng-text-muted">
-      @for (h of logger.handlers; track h; let i = $index) {
-        <a>{{ h }}</a>
-        @if (h !== '' && i < logger.handlers.length - 1) {
-          ,<br />
-        }
-      }
-    </td>
-    <td class="py-1 shng-text-muted">
-      @for (ah of logger.active.handlers; track ah; let i = $index) {
-        <a>{{ ah }}</a>
-        @if (ah !== '' && i < logger.active.handlers.length - 1) {
-          ,<br />
-        }
-      }
-    </td>
-  }
-}
-
-<td class="py-1">
-  @if (logger.propagate === false) {
-    <br />
-  }
-  @for (fn of logger.active.logfiles; track fn; let i = $index) {
-    <a class="text-shng" [routerLink]="['/logs/display', this.baseName(fn)]">{{ this.baseName(fn) }}</a>
-    @if (fn !== '' && i < logger.active.logfiles.length - 1 && logger.active.logfiles[i + 1] !== '') {
-      ,<br />
-    }
-  }
-</td>
-
-<td class="py-1">
   <button
     pButton
+    type="button"
     icon="far fa-hand-paper"
-    name="handlers"
-    title="{{ 'LOGGERS.HANDLER' | translate }}"
+    label="{{ 'LOGGERS.HANDLER' | translate }}"
     severity="secondary"
-    size="small"
-    class="mr-1"
     (click)="chooseHandlers(loggerName)"
   ></button>
   @if (loggerIsDeletable(loggerName)) {
     <button
       pButton
+      type="button"
       icon="far fa-trash-alt"
-      name="delete"
-      title="{{ 'LOGGERS.DELETE' | translate }}"
+      label="{{ 'LOGGERS.DELETE' | translate }}"
       severity="danger"
-      size="small"
-      class="mr-1"
       (click)="deleteLogger(loggerName)"
     ></button>
   }
-</td>
+} @else {
+  @if (loggerActive()) {
+    <td class="py-1">{{ loggerName }}</td>
+
+    <td class="py-1">
+      @if (loggerName !== 'root') {
+        <p-select
+          [options]="levelOptions"
+          [showClear]="false"
+          [(ngModel)]="logger.active.level"
+          (ngModelChange)="levelChanged(loggerName, $event)"
+        ></p-select>
+      }
+      @if (loggerName === 'root') {
+        <a
+          ><b>{{ logger.active.level }}</b></a
+        >
+      }
+    </td>
+
+    @if (logger.handlers === undefined || logger.handlers.length === 0) {
+      <td class="py-1" colspan="2">
+        <a>( --> logger '{{ getParent(loggerName) }}' )</a>
+      </td>
+    }
+    @if (!(logger.handlers === undefined || logger.handlers.length === 0)) {
+      <td class="py-1">
+        @if (logger.propagate === false) {
+          <a
+            ><b>{{ 'LOGGERS.NO_PROPAGATION' | translate }}</b></a
+          ><br />
+        }
+        @for (h of logger.handlers; track h; let i = $index) {
+          <a>{{ h }}</a>
+          @if (h !== '' && i < logger.handlers.length - 1) {
+            ,<br />
+          }
+        }
+      </td>
+      <td class="py-1">
+        @if (logger.propagate === false) {
+          <a
+            ><b>{{ 'LOGGERS.NO_PROPAGATION_2' | translate }}</b></a
+          ><br />
+        }
+        @for (ah of logger.active.handlers; track ah; let i = $index) {
+          <a>{{ ah }}</a>
+          @if (ah !== '' && i < logger.active.handlers.length - 1) {
+            ,<br />
+          }
+        }
+      </td>
+    }
+  }
+
+  @if (!loggerActive()) {
+    <td class="py-1 shng-text-muted">{{ loggerName }}</td>
+    <td class="py-1 shng-text-muted">
+      <a>{{ logger.active.level }}</a>
+      <!--
+          <p-select [options]="levelOptions" [showClear]="false" placeholder="{{levelDefault}}" [(ngModel)]="loggers[l].active.level" (ngModelChange)="levelChanged(l, $event)"></p-select>
+          -->
+    </td>
+
+    @if (logger.handlers === undefined || logger.handlers.length === 0) {
+      <td class="py-1 shng-text-muted" colspan="2">
+        <a>( --> logger '{{ getParent(loggerName) }}' )</a>
+      </td>
+    }
+    @if (!(logger.handlers === undefined || logger.handlers.length === 0)) {
+      <td class="py-1 shng-text-muted">
+        @for (h of logger.handlers; track h; let i = $index) {
+          <a>{{ h }}</a>
+          @if (h !== '' && i < logger.handlers.length - 1) {
+            ,<br />
+          }
+        }
+      </td>
+      <td class="py-1 shng-text-muted">
+        @for (ah of logger.active.handlers; track ah; let i = $index) {
+          <a>{{ ah }}</a>
+          @if (ah !== '' && i < logger.active.handlers.length - 1) {
+            ,<br />
+          }
+        }
+      </td>
+    }
+  }
+
+  <td class="py-1">
+    @if (logger.propagate === false) {
+      <br />
+    }
+    @for (fn of logger.active.logfiles; track fn; let i = $index) {
+      <a class="text-shng" [routerLink]="['/logs/display', this.baseName(fn)]">{{ this.baseName(fn) }}</a>
+      @if (fn !== '' && i < logger.active.logfiles.length - 1 && logger.active.logfiles[i + 1] !== '') {
+        ,<br />
+      }
+    }
+  </td>
+
+  <td class="py-1">
+    <button
+      pButton
+      icon="far fa-hand-paper"
+      name="handlers"
+      title="{{ 'LOGGERS.HANDLER' | translate }}"
+      severity="secondary"
+      size="small"
+      class="mr-1"
+      (click)="chooseHandlers(loggerName)"
+    ></button>
+    @if (loggerIsDeletable(loggerName)) {
+      <button
+        pButton
+        icon="far fa-trash-alt"
+        name="delete"
+        title="{{ 'LOGGERS.DELETE' | translate }}"
+        severity="danger"
+        size="small"
+        class="mr-1"
+        (click)="deleteLogger(loggerName)"
+      ></button>
+    }
+  </td>
+}
 
 <!--------------------------------------------------------------------------------------
 -- Confirm dialog vor configuration deletion
@@ -161,6 +191,8 @@
   -->
 
 <p-dialog
+  fullScreenOnPhone
+  [formValue]="handlersValue"
   header=""
   [(visible)]="chooseHandlers_display"
   [modal]="true"
@@ -253,6 +285,7 @@
       id="cancelChooseHandlersButton"
       icon="pi pi-times"
       (click)="chooseHandlers_display = false"
+      class="shng-cancel"
       label="{{ 'BUTTON.ABORT' | translate }}"
       severity="secondary"
     ></button>

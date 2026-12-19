@@ -58,6 +58,11 @@ describe('DynamicFieldComponent', () => {
     expect(component.placeholder).toBeUndefined();
   });
 
+  it.each(['str', 'float'])('a %s field without a default has no placeholder', (type) => {
+    setRow({ name: 'no_default', value: null, type });
+    expect(fixture.nativeElement.querySelector('input').placeholder).toBe('');
+  });
+
   it('passes a string default through unchanged', () => {
     setRow({ name: 'resource_graph_period', value: null, default: '24h', type: 'str' });
     expect(component.placeholder).toBe('24h');

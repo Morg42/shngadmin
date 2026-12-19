@@ -1,55 +1,67 @@
 <div class="shngbody">
   <div class="shng-page-header page-header-bar">{{ 'MENU.LOGICS_GROUPS' | translate }}</div>
-  <div class="button-toolbar">
-    <div class="button-toolbar-left">
-      <button
-        pButton
-        label="{{ 'BUTTON.NEW_GROUP' | translate }}"
-        type="button"
-        [disabled]="!(myEditGroup() === '' || !this.groupChanged())"
-        icon="far fa-file"
-        (click)="newGroup()"
-        severity="success"
-      ></button>
-      <button
-        pButton
-        type="button"
-        [disabled]="myEditGroup() === ''"
-        icon="far fa-trash-alt"
-        (click)="deleteGroup()"
-        severity="danger"
-      ></button>
-      <button
-        pButton
-        label="{{ 'LOGIC_GROUPS.MERGE_INTO' | translate }}"
-        type="button"
-        [disabled]="myEditGroup() === '' || groupList().length < 2"
-        icon="fa fa-code-merge"
-        (click)="openMergeDialog()"
-        severity="secondary"
-      ></button>
+  @if (phone()) {
+    <button
+      *appHeaderActions
+      pButton
+      label="{{ 'BUTTON.NEW_GROUP' | translate }}"
+      type="button"
+      icon="fa fa-plus"
+      (click)="newGroup()"
+      severity="success"
+    ></button>
+  } @else {
+    <div class="button-toolbar shng-toolbar">
+      <div class="button-toolbar-left">
+        <button
+          pButton
+          label="{{ 'BUTTON.NEW_GROUP' | translate }}"
+          type="button"
+          [disabled]="!(myEditGroup() === '' || !this.groupChanged())"
+          icon="fa fa-plus"
+          (click)="newGroup()"
+          severity="success"
+        ></button>
+        <button
+          pButton
+          type="button"
+          [disabled]="myEditGroup() === ''"
+          icon="far fa-trash-alt"
+          (click)="deleteGroup()"
+          severity="danger"
+        ></button>
+        <button
+          pButton
+          label="{{ 'LOGIC_GROUPS.MERGE_INTO' | translate }}"
+          type="button"
+          [disabled]="myEditGroup() === '' || groupList().length < 2"
+          icon="fas fa-object-group"
+          (click)="openMergeDialog()"
+          severity="secondary"
+        ></button>
+      </div>
+      <div class="button-toolbar-right">
+        <button
+          pButton
+          label="{{ 'BUTTON.DISCARD' | translate }}"
+          type="button"
+          [disabled]="!this.groupChanged()"
+          icon="fa fa-undo"
+          (click)="this.discardChanges()"
+          severity="secondary"
+        ></button>
+        <button
+          pButton
+          label="{{ 'BUTTON.SAVE' | translate }}"
+          type="button"
+          [disabled]="!this.groupChanged()"
+          icon="fa fa-save"
+          (click)="saveGroup()"
+          severity="success"
+        ></button>
+      </div>
     </div>
-    <div class="button-toolbar-right">
-      <button
-        pButton
-        label="{{ 'BUTTON.DISCARD' | translate }}"
-        type="button"
-        [disabled]="!this.groupChanged()"
-        icon="fa fa-times"
-        (click)="this.discardChanges()"
-        severity="secondary"
-      ></button>
-      <button
-        pButton
-        label="{{ 'BUTTON.SAVE' | translate }}"
-        type="button"
-        [disabled]="!this.groupChanged()"
-        icon="fa fa-check"
-        (click)="saveGroup()"
-        severity="success"
-      ></button>
-    </div>
-  </div>
+  }
 
   @if (unknownGroupNames().length > 0) {
     <div class="unknown-groups-banner">
@@ -65,7 +77,7 @@
             <button
               pButton
               type="button"
-              icon="far fa-file"
+              icon="fa fa-plus"
               [label]="'BUTTON.CREATE' | translate"
               severity="success"
               class="btn-sm"
@@ -78,41 +90,89 @@
     </div>
   }
 
-  <div class="logics-groupslist">
-    <i class="fa fa-sitemap" style="margin-left: 5px; color: var(--text-caption)"></i>
-    <a style="margin-left: 5px; color: var(--text-muted)">{{ 'LOGICS.GROUPS' | translate }}</a>
-
-    <p-listbox
-      [options]="menuGroupList()"
-      [(ngModel)]="selectedGroup"
-      [disabled]="!(myEditGroup() === '' || !groupChanged())"
-      (onChange)="groupSelected()"
-      optionLabel="label"
-      [style]="{ width: '100%' }"
-      [listStyle]="{ 'min-height': '200px' }"
+  @if (phone()) {
+    <app-record-list
+      class="logics-groupsrecords"
+      [groups]="groupRecords()"
+      [unsaved]="groupChanged()"
+      (opened)="selectGroup($event)"
     >
-    </p-listbox>
-  </div>
+      <ng-template #recordHeader>
+        <button
+          pButton
+          label="{{ 'BUTTON.SAVE' | translate }}"
+          type="button"
+          [disabled]="!groupChanged()"
+          icon="fa fa-save"
+          (click)="saveGroup()"
+          severity="success"
+        ></button>
+      </ng-template>
+      <ng-template #recordContent>
+        <ng-container [ngTemplateOutlet]="groupEditor" />
+        <div class="record-actions">
+          <button
+            pButton
+            label="{{ 'LOGIC_GROUPS.MERGE_INTO' | translate }}"
+            type="button"
+            [disabled]="groupList().length < 2"
+            icon="fas fa-object-group"
+            (click)="openMergeDialog()"
+            severity="secondary"
+          ></button>
+          <button
+            pButton
+            label="{{ 'BUTTON.DELETE' | translate }}"
+            type="button"
+            icon="far fa-trash-alt"
+            (click)="deleteGroup()"
+            severity="danger"
+          ></button>
+        </div>
+      </ng-template>
+    </app-record-list>
+  } @else {
+    <div class="logics-groupslist">
+      <i class="fa fa-sitemap" style="margin-left: 5px; color: var(--text-caption)"></i>
+      <a style="margin-left: 5px; color: var(--text-muted)">{{ 'LOGICS.GROUPS' | translate }}</a>
 
+      <p-listbox
+        [options]="menuGroupList()"
+        [(ngModel)]="selectedGroup"
+        [disabled]="!(myEditGroup() === '' || !groupChanged())"
+        (onChange)="groupSelected()"
+        optionLabel="label"
+        [style]="{ width: '100%' }"
+        [listStyle]="{ 'min-height': '200px' }"
+      >
+      </p-listbox>
+    </div>
+    <ng-container [ngTemplateOutlet]="groupEditor" />
+  }
+</div>
+
+<ng-template #groupEditor>
   <div class="logics-groupeditor">
     <div class="group-form">
-      <div class="group-form-row">
-        <span class="group-form-label">{{ 'LOGIC_GROUPS.GROUP_NAME' | translate }}</span>
-        <input
-          [(ngModel)]="myEditGroup"
-          [disabled]="true"
-          type="text"
-          pInputText
-          placeholder=""
-          name="name"
-          style="flex: 1"
-        />
-      </div>
+      @if (!phone()) {
+        <div class="group-form-row">
+          <span class="group-form-label">{{ 'LOGIC_GROUPS.GROUP_NAME' | translate }}</span>
+          <input
+            [(ngModel)]="myEditGroup"
+            [disabled]="true"
+            type="text"
+            pInputText
+            placeholder=""
+            name="name"
+            style="flex: 1"
+          />
+        </div>
+      }
       <div class="group-form-row">
         <span class="group-form-label">{{ 'LOGIC_GROUPS.GROUP_TITLE' | translate }}</span>
         <input
           [(ngModel)]="group().title"
-          (keyup)="groupChanged.set(hasGroupChanged())"
+          (ngModelChange)="groupChanged.set(hasGroupChanged())"
           type="text"
           pInputText
           placeholder=""
@@ -128,7 +188,7 @@
             class="description-text"
             id="group-desc"
             contenteditable="true"
-            (keyup)="groupChanged.set(hasGroupChanged())"
+            (input)="groupChanged.set(hasGroupChanged())"
           >
             {{ group().description }}
           </div>
@@ -136,41 +196,58 @@
       </div>
       <div class="group-form-row group-form-row-fill">
         <span class="group-form-label" style="padding-top: 12px">{{ 'LOGIC_GROUPS.GROUP_MEMBERS' | translate }}</span>
-        <div class="group-members-wrapper">
-          <p-pickList
-            [source]="membersAvailable()"
-            [target]="membersInGroup()"
-            [sourceHeader]="'LOGIC_GROUPS.AVAILABLE_LOGICS' | translate"
-            [targetHeader]="'LOGIC_GROUPS.GROUP_MEMBERS' | translate"
-            [dragdrop]="true"
-            [responsive]="true"
-            [showSourceControls]="false"
-            [showTargetControls]="false"
-            filterBy="name,logic_description"
-            [sourceFilterPlaceholder]="'FILTER' | translate"
-            [targetFilterPlaceholder]="'FILTER' | translate"
-            (onMoveToTarget)="onPickListChange()"
-            (onMoveToSource)="onPickListChange()"
-            (onMoveAllToTarget)="onPickListChange()"
-            (onMoveAllToSource)="onPickListChange()"
-            [disabled]="myEditGroup() === ''"
-            styleClass="members-picklist"
-            [style]="{ height: '100%' }"
-          >
-            <ng-template #item let-logic>
-              <div class="picklist-item">
-                <span class="picklist-name">{{ logic.name }}</span>
-                @if (logic.logic_description) {
-                  <span class="picklist-desc">{{ logic.logic_description }}</span>
-                }
-              </div>
-            </ng-template>
-          </p-pickList>
-        </div>
+        @if (phone()) {
+          <ul class="member-choices">
+            @for (logic of memberChoices(); track logic.name) {
+              <li>
+                <label class="member-choice">
+                  <input type="checkbox" [checked]="membersInGroup().includes(logic)" (change)="toggleMember(logic)" />
+                  <ng-container *ngTemplateOutlet="memberName; context: { $implicit: logic }" />
+                </label>
+              </li>
+            }
+          </ul>
+        } @else {
+          <div class="group-members-wrapper">
+            <p-pickList
+              [source]="membersAvailable()"
+              [target]="membersInGroup()"
+              [sourceHeader]="'LOGIC_GROUPS.AVAILABLE_LOGICS' | translate"
+              [targetHeader]="'LOGIC_GROUPS.GROUP_MEMBERS' | translate"
+              [dragdrop]="true"
+              [responsive]="true"
+              [showSourceControls]="false"
+              [showTargetControls]="false"
+              filterBy="name,logic_description"
+              [sourceFilterPlaceholder]="'FILTER' | translate"
+              [targetFilterPlaceholder]="'FILTER' | translate"
+              (onMoveToTarget)="onPickListChange()"
+              (onMoveToSource)="onPickListChange()"
+              (onMoveAllToTarget)="onPickListChange()"
+              (onMoveAllToSource)="onPickListChange()"
+              [disabled]="myEditGroup() === ''"
+              styleClass="members-picklist"
+              [style]="{ height: '100%' }"
+            >
+              <ng-template #item let-logic>
+                <ng-container *ngTemplateOutlet="memberName; context: { $implicit: logic }" />
+              </ng-template>
+            </p-pickList>
+          </div>
+        }
       </div>
     </div>
   </div>
-</div>
+</ng-template>
+
+<ng-template #memberName let-logic>
+  <div class="picklist-item">
+    <span class="picklist-name">{{ logic.name }}</span>
+    @if (logic.logic_description) {
+      <span class="picklist-desc">{{ logic.logic_description }}</span>
+    }
+  </div>
+</ng-template>
 
 <!--
   -- Dialog for setting the name of the new group
@@ -178,7 +255,7 @@
 
 <p-dialog
   header=""
-  [visible]="newgroup_display"
+  [visible]="newgroup_display()"
   (visibleChange)="$event || newGroupAbort()"
   (dialogSubmit)="add_enabled && addGroup()"
   [modal]="true"
@@ -314,7 +391,7 @@
     <button
       pButton
       type="button"
-      icon="fa fa-code-merge"
+      icon="fas fa-object-group"
       (click)="executeMerge()"
       [disabled]="!mergeTargetName()"
       label="{{ 'LOGIC_GROUPS.MERGE_CONFIRM' | translate }}"

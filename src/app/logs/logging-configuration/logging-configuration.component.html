@@ -1,38 +1,59 @@
+@if (phone()) {
+  <ng-container *appHeaderActions>
+    <ng-container [ngTemplateOutlet]="saveButton" />
+    <button
+      pButton
+      type="button"
+      icon="fas fa-ellipsis-v"
+      [attr.aria-label]="'BUTTON.MORE' | translate"
+      (click)="moreMenu.toggle($event)"
+      severity="secondary"
+    ></button>
+  </ng-container>
+}
+<p-menu #moreMenu [model]="moreMenuItems()" [popup]="true" appendTo="body" />
+
+<ng-template #saveButton>
+  <button
+    pButton
+    label="{{ 'BUTTON.SAVE' | translate }}"
+    type="button"
+    [disabled]="myTextarea() === myTextareaOrig()"
+    icon="fa fa-save"
+    (click)="saveConfig()"
+    severity="success"
+  ></button>
+</ng-template>
+
 <div class="shngbody">
-  <div class="button-row shng-page-header">
-    <span
-      >{{ 'LOGGING.CONFIG_FILE' | translate }}: <strong>../etc/{{ myEditFilename }}.yaml</strong></span
-    >
-    <div class="header-buttons">
-      <button
-        pButton
-        label="{{ 'BUTTON.HELP' | translate }}"
-        type="button"
-        [disabled]="false"
-        icon="fa fa-info"
-        (click)="editorHelp_display.set(true)"
-        severity="secondary"
-      ></button>
-      <button
-        pButton
-        label="{{ 'BUTTON.DISCARD' | translate }}"
-        type="button"
-        [disabled]="myEditFilename === '' || myTextarea() === myTextareaOrig()"
-        icon="fa fa-times"
-        (click)="myTextarea.set(myTextareaOrig())"
-        severity="secondary"
-      ></button>
-      <button
-        pButton
-        label="{{ 'BUTTON.SAVE' | translate }}"
-        type="button"
-        [disabled]="myTextarea() === myTextareaOrig()"
-        icon="fa fa-check"
-        (click)="saveConfig()"
-        severity="success"
-      ></button>
+  @if (!phone()) {
+    <div class="button-row shng-page-header">
+      <span
+        >{{ 'LOGGING.CONFIG_FILE' | translate }}: <strong>../etc/{{ myEditFilename }}.yaml</strong></span
+      >
+      <div class="header-buttons shng-toolbar">
+        <button
+          pButton
+          label="{{ 'BUTTON.HELP' | translate }}"
+          type="button"
+          [disabled]="false"
+          icon="fa fa-question"
+          (click)="editorHelp_display.set(true)"
+          severity="secondary"
+        ></button>
+        <button
+          pButton
+          label="{{ 'BUTTON.DISCARD' | translate }}"
+          type="button"
+          [disabled]="myEditFilename === '' || myTextarea() === myTextareaOrig()"
+          icon="fa fa-undo"
+          (click)="myTextarea.set(myTextareaOrig())"
+          severity="secondary"
+        ></button>
+        <ng-container [ngTemplateOutlet]="saveButton" />
+      </div>
     </div>
-  </div>
+  }
   <div class="editor-area shng-page-body">
     <app-code-editor
       #codeeditor
@@ -83,7 +104,15 @@
 <!--
     -- Display help dialog
   -->
-<p-dialog header="" [(visible)]="editorHelp_display" [closable]="true" [modal]="true" dynamic="true" blockScroll="true">
+<p-dialog
+  fullScreenOnPhone
+  header=""
+  [(visible)]="editorHelp_display"
+  [closable]="true"
+  [modal]="true"
+  dynamic="true"
+  blockScroll="true"
+>
   <ng-template pTemplate="header">
     {{ 'HELP.EDITOR-KEYS' | translate }}
   </ng-template>
@@ -139,6 +168,7 @@
       pButton
       type="button"
       (click)="editorHelp_display.set(false)"
+      class="shng-cancel"
       label="{{ 'BUTTON.CLOSE' | translate }}"
       severity="success"
     ></button>

@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -15,11 +16,16 @@ import { ButtonDirective } from 'primeng/button';
 import { Dialog } from 'primeng/dialog';
 import { Subject } from 'rxjs';
 import { map, startWith, switchMap, tap } from 'rxjs/operators';
+import { RecordListComponent } from '../../common/components/record-list/record-list.component';
 import { DialogKeysDirective } from '../../common/directives/dialog-keys.directive';
+import { HeaderActionsDirective } from '../../common/directives/header-actions.directive';
 import { CancelOutcome, ThreadInfo, ThreadTaskDetails } from '../../common/models/thread-info';
 import { LogService } from '../../common/services/log.service';
 import { ThreadsApiService } from '../../common/services/threads-api.service';
+import { ViewportService } from '../../common/services/viewport.service';
 import { TableSort } from '../../common/utils/table-sort.utils';
+import { injectTranslate } from '../../common/utils/translate.utils';
+import { formatRuntime, threadRecordGroups, threadRecordId } from './thread-records';
 
 /** A task run selected for cancellation, pending the user's confirmation. */
 export interface CancelTarget {
@@ -44,7 +50,16 @@ const CANCEL_TOASTS: Record<
   templateUrl: './threads.component.html',
   styleUrls: ['./threads.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, ButtonDirective, Dialog, DialogKeysDirective, PrimeTemplate],
+  imports: [
+    NgTemplateOutlet,
+    TranslatePipe,
+    ButtonDirective,
+    Dialog,
+    DialogKeysDirective,
+    HeaderActionsDirective,
+    PrimeTemplate,
+    RecordListComponent,
+  ],
 })
 export class ThreadsComponent implements OnInit {
   private dataService = inject(ThreadsApiService);
@@ -78,6 +93,9 @@ export class ThreadsComponent implements OnInit {
   readonly sortField = this.sort.field;
   readonly sortOrder = this.sort.order;
 
+  protected readonly formatRuntime = formatRuntime;
+  protected readonly phone = inject(ViewportService).phone;
+
   readonly threads_count = computed(() => this.threadsResponse()[0]);
 
   /** Sorted view derived from the raw list - sorting is a pure computed over
@@ -86,6 +104,12 @@ export class ThreadsComponent implements OnInit {
     const list = this.threadsResponse()[1];
     return this.sort.apply(list);
   });
+
+  private readonly translateKey = injectTranslate();
+  /** Threads as phones show them. */
+  protected readonly recordGroups = computed(() =>
+    threadRecordGroups(this.threadsList(), this.threads_count(), this.translateKey()),
+  );
 
   /** Stack dialog state: the thread whose stack was requested and the loaded details (null = task finished). */
   readonly stackVisible = signal(false);
@@ -100,6 +124,11 @@ export class ThreadsComponent implements OnInit {
 
   sortBy(field: keyof ThreadInfo & string): void {
     this.sort.toggle(field);
+  }
+
+  /** Thread of a record in the list on phones. */
+  protected threadOf(recordId: string): ThreadInfo | undefined {
+    return this.threadsList().find((thread) => threadRecordId(thread) === recordId);
   }
 
   reload(): void {
@@ -161,14 +190,6 @@ export class ThreadsComponent implements OnInit {
       this.stackVisible.set(false);
       this.reload();
     });
-  }
-
-  /** Runtime as '7.5 s' below one minute, else '3 min 7 s'. */
-  formatRuntime(seconds: number): string {
-    if (seconds < 60) {
-      return `${seconds.toFixed(1)} s`;
-    }
-    return `${Math.floor(seconds / 60)} min ${Math.floor(seconds % 60)} s`;
   }
 
   ngOnInit() {

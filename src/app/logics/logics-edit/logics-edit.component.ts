@@ -1,7 +1,8 @@
-import { NgStyle } from '@angular/common';
+import { NgStyle, NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   DestroyRef,
   inject,
   OnInit,
@@ -15,12 +16,13 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { CompletionContext } from '@codemirror/autocomplete';
 import { KeyBinding } from '@codemirror/view';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { MessageService, PrimeTemplate } from 'primeng/api';
+import { MenuItem, MessageService, PrimeTemplate } from 'primeng/api';
 import { AutoComplete } from 'primeng/autocomplete';
 import { Bind } from 'primeng/bind';
 import { ButtonDirective } from 'primeng/button';
 import { Dialog } from 'primeng/dialog';
 import { InputText } from 'primeng/inputtext';
+import { Menu } from 'primeng/menu';
 import { Message } from 'primeng/message';
 import { Ripple } from 'primeng/ripple';
 import { Select } from 'primeng/select';
@@ -31,7 +33,9 @@ import {
   CodeEditorComponent,
 } from '../../common/components/code-editor/code-editor.component';
 import { DynamicFieldComponent } from '../../common/components/dynamic-field/dynamic-field.component';
+import { RecordListComponent } from '../../common/components/record-list/record-list.component';
 import { DialogKeysDirective } from '../../common/directives/dialog-keys.directive';
+import { HeaderActionsDirective } from '../../common/directives/header-actions.directive';
 import { ConfigParameter, TableColumn } from '../../common/models/interfaces';
 import {
   DEFAULT_LOGIC_OVERLAP_POLICY,
@@ -40,18 +44,22 @@ import {
   LogicsGroupType,
   LogicsinfoType,
 } from '../../common/models/logics-info';
+import { RecordGroup } from '../../common/models/record-list';
 import { FilesApiService } from '../../common/services/files-api.service';
 import { ItemsApiService } from '../../common/services/items-api.service';
 import { LogService } from '../../common/services/log.service';
 import { LogicsApiService } from '../../common/services/logics-api.service';
 import { PluginsApiService } from '../../common/services/plugins-api.service';
 import { SharedService } from '../../common/services/shared.service';
+import { ViewportService } from '../../common/services/viewport.service';
 import { resolveParamType } from '../../common/utils/input-type.utils';
 import {
   formatValidationError,
   StringTypeValidators,
   validateValue,
 } from '../../common/utils/input-validation.utils';
+import { injectTranslate } from '../../common/utils/translate.utils';
+import { parameterRecords } from './logic-parameter-records';
 
 @Component({
   selector: 'app-logics-edit',
@@ -73,10 +81,14 @@ import {
     InputText,
     Select,
     NgStyle,
+    NgTemplateOutlet,
+    HeaderActionsDirective,
+    Menu,
     Message,
     TableModule,
     PrimeTemplate,
     DynamicFieldComponent,
+    RecordListComponent,
     Dialog,
     DialogKeysDirective,
     TranslatePipe,
@@ -97,6 +109,49 @@ export class LogicsEditComponent implements OnInit {
   private readonly log = inject(LogService);
 
   readonly logic = signal<LogicsinfoType>({} as LogicsinfoType);
+
+  protected readonly phone = inject(ViewportService).phone;
+  private readonly translateKey = injectTranslate();
+  /** Menu of phones for what wider screens have in the toolbar of each tab. */
+  protected readonly moreMenuItems = computed<MenuItem[]>(() => {
+    const translate = this.translateKey();
+    const changed = this.logicChanged();
+    const loaded = this.myLogicIsLoaded();
+    const { name, enabled } = this.logic();
+    return [
+      { label: translate('BUTTON.SAVE'), disabled: !changed, command: () => this.saveLogic() },
+      {
+        label: translate('BUTTON.DISCARD'),
+        disabled: !changed || this.myEditFilename() === '',
+        command: () => this.discardChanges(),
+      },
+      { separator: true },
+      {
+        label: translate('LOGICS.TRIGGER'),
+        disabled: !loaded || !enabled,
+        command: () => this.triggerLogic(),
+      },
+      {
+        label: translate('LOGICS.RELOAD'),
+        disabled: !loaded,
+        command: () => this.reloadLogic(name),
+      },
+      enabled && loaded
+        ? { label: translate('LOGICS.DISABLE'), command: () => this.disableLogic(name) }
+        : {
+            label: translate('LOGICS.ENABLE'),
+            disabled: !loaded,
+            command: () => this.enableLogic(name),
+          },
+      { separator: true },
+      {
+        label: translate('LOGIC_EDIT.RENAME'),
+        disabled: this.myEditFilename() === '',
+        command: () => this.openRenameDialog(),
+      },
+      { label: translate('BUTTON.HELP'), command: () => this.editorHelp_display.set(true) },
+    ];
+  });
 
   // Group autocomplete
   readonly logicGroupChips = signal<string[]>([]); // array binding for p-autoComplete
@@ -125,6 +180,18 @@ export class LogicsEditComponent implements OnInit {
 
   readonly parameters = signal<ConfigParameter[]>([]);
   readonly parameter_cols = signal<TableColumn[]>([]);
+  /** Column of the parameter table with the input for the value. */
+  protected readonly valueColumn: TableColumn = {
+    field: 'value',
+    sfield: 'paramvalue',
+    header: 'PLUGIN.VALUE',
+    width: '200px',
+    iwidth: '196px',
+  };
+  /** Plugin parameters as phones list them. */
+  protected readonly parameterGroups = computed<RecordGroup[]>(() => [
+    { records: parameterRecords(this.parameters()) },
+  ]);
   pluginParameters: Record<string, Record<string, unknown>> = {};
 
   readonly codeEditor = viewChild<CodeEditorComponent>('codeeditor');
@@ -247,13 +314,7 @@ export class LogicsEditComponent implements OnInit {
         width: '150px',
         iwidth: '146px',
       },
-      {
-        field: 'value',
-        sfield: 'paramvalue',
-        header: 'PLUGIN.VALUE',
-        width: '200px',
-        iwidth: '196px',
-      },
+      this.valueColumn,
       { field: 'type', sfield: 'conftype', header: 'PLUGIN.TYPE', width: '100px', iwidth: '96px' },
       { field: 'desc', sfield: '', header: 'PLUGIN.DESCRIPTION', width: '', iwidth: '' },
     ]);
@@ -296,6 +357,7 @@ export class LogicsEditComponent implements OnInit {
               value: val,
               value_orig: val,
               desc: paramdesc,
+              plugin: paramdef['plugin'],
             };
 
             if (paramdata['type'] === 'list') {
@@ -331,6 +393,17 @@ export class LogicsEditComponent implements OnInit {
         }
         this.parameters.set(parameters);
       });
+  }
+
+  /** Plugin parameter by its name. */
+  protected parameterOf(name: string): ConfigParameter | undefined {
+    return this.parameters().find((parameter) => parameter.name === name);
+  }
+
+  /** Publishes a value that the input wrote into its parameter. */
+  protected onParameterChanged(): void {
+    this.parameters.update((parameters) => [...parameters]);
+    this.logicChanged.set(this.hasLogicChanged());
   }
 
   /** Called by p-autoComplete (completeMethod) to filter suggestions. */

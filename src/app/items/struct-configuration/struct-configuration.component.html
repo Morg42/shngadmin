@@ -1,76 +1,25 @@
-<app-file-editor-layout [title]="'MENU.ITEM_STRUCT_CONFIGURATION' | translate">
-  <div slot="buttons-left">
-    <button
-      pButton
-      label="{{ 'BUTTON.NEW_DEFINITION_FILE' | translate }}"
-      type="button"
-      [disabled]="!(myEditFilename() === '' || myTextarea() === myTextareaOrig())"
-      icon="far fa-file"
-      (click)="newConfig()"
-      severity="success"
-    ></button>
-    <button
-      pButton
-      type="button"
-      [disabled]="myEditFilename() === ''"
-      icon="far fa-trash-alt"
-      (click)="deleteConfig()"
-      severity="danger"
-    ></button>
-  </div>
+<app-file-editor-layout
+  [title]="'MENU.ITEM_STRUCT_CONFIGURATION' | translate"
+  [listTitle]="'STRUCT_CONFIG.DEFINITION_FILES' | translate"
+  listIcon="fa fa-cubes"
+  [files]="structFiles()"
+  [selected]="selectedStructfile"
+  [file]="myEditFilename() && myEditFilename() + '.yaml'"
+  [unsaved]="myEditFilename() !== '' && myTextarea() !== myTextareaOrig()"
+  [newLabel]="'BUTTON.NEW_DEFINITION_FILE' | translate"
+  (fileSelected)="selectedStructfile = $event; structFileSelected()"
+  (create)="newConfig()"
+  (save)="saveConfig()"
+  (discard)="myTextarea.set(myTextareaOrig())"
+  (deleteFile)="deleteConfig()"
+  (help)="editorHelp_display = true"
+>
+  <span slot="file-label"
+    >{{ 'STRUCT_CONFIG.CONFIG_FILE' | translate }}:
+    <strong>{{ structsDir() }}/{{ myEditFilename() }}.yaml</strong></span
+  >
 
-  <div slot="buttons-right">
-    @if (myEditFilename() !== '') {
-      {{ 'STRUCT_CONFIG.CONFIG_FILE' | translate }}: <strong>{{ structsDir() }}/{{ myEditFilename() }}.yaml</strong>
-    }
-    <button
-      pButton
-      label="{{ 'BUTTON.SAVE' | translate }}"
-      type="button"
-      [disabled]="myEditFilename() === '' || myTextarea() === myTextareaOrig()"
-      icon="fa fa-check"
-      style="margin-left: auto"
-      (click)="saveConfig()"
-      severity="success"
-    ></button>
-    <button
-      pButton
-      label="{{ 'BUTTON.DISCARD' | translate }}"
-      type="button"
-      [disabled]="myEditFilename() === '' || myTextarea() === myTextareaOrig()"
-      icon="fa fa-times"
-      (click)="myTextarea.set(myTextareaOrig())"
-      severity="secondary"
-    ></button>
-    <button
-      pButton
-      label="{{ 'BUTTON.HELP' | translate }}"
-      type="button"
-      [disabled]="false"
-      icon="fa fa-info"
-      (click)="this.editorHelp_display = true"
-      severity="secondary"
-    ></button>
-  </div>
-
-  <div slot="filelist">
-    <div class="filelist-header">
-      <i class="fa fa-cubes" style="margin-left: 5px; color: #a2a2a2"></i>
-      <a style="margin-left: 5px; color: #727272">{{ 'STRUCT_CONFIG.DEFINITION_FILES' | translate }}</a>
-    </div>
-
-    <p-listbox
-      [options]="structFiles()"
-      [(ngModel)]="selectedStructfile"
-      [disabled]="!(myEditFilename() === '' || myTextarea() === myTextareaOrig())"
-      (onChange)="structFileSelected()"
-      optionLabel="label"
-      [style]="{ width: '100%' }"
-    >
-    </p-listbox>
-  </div>
-
-  <div slot="editor">
+  <ng-template #editor>
     <app-code-editor
       #codeeditor
       [language]="'yaml'"
@@ -79,7 +28,7 @@
       [foldable]="true"
     ></app-code-editor>
     <a>{{ 'RESTART FOR CHANGES' | translate }}</a>
-  </div>
+  </ng-template>
 </app-file-editor-layout>
 
 <!--
@@ -200,7 +149,15 @@
 <!--
   -- Editor help dialog
   -->
-<p-dialog header="" [(visible)]="editorHelp_display" [closable]="true" [modal]="true" dynamic="true" blockScroll="true">
+<p-dialog
+  fullScreenOnPhone
+  header=""
+  [(visible)]="editorHelp_display"
+  [closable]="true"
+  [modal]="true"
+  dynamic="true"
+  blockScroll="true"
+>
   <ng-template pTemplate="header">
     {{ 'HELP.EDITOR-KEYS' | translate }}
   </ng-template>
@@ -256,6 +213,7 @@
       pButton
       type="button"
       (click)="editorHelp_display = false"
+      class="shng-cancel"
       label="{{ 'BUTTON.CLOSE' | translate }}"
       severity="success"
     ></button>

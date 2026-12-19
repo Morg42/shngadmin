@@ -5,7 +5,8 @@
 
 import { signal } from '@angular/core';
 import { TranslateLoader, TranslateModule } from '@ngx-translate/core';
-import { BehaviorSubject, Observable, of } from 'rxjs';
+import { BehaviorSubject, Observable, Subject, defer, finalize, of } from 'rxjs';
+import { ItemState, ItemTopic, SeriesEntry, SeriesTopic } from '../app/common/models/stream-topic';
 import {
   AttributeCatalogEntry,
   AttributeCatalogService,
@@ -102,28 +103,38 @@ export function createMockAuthService() {
   };
 }
 
-/** Minimal stub for StreamService. */
+/**
+ * Stub for StreamService whose topics a spec feeds itself. The set of currently subscribed topics is
+ * in `subscribed`: item paths, and series as `item|period`.
+ */
 export function createMockStreamService() {
+  const items = new Map<string, Subject<ItemState>>();
+  const series = new Map<string, Subject<SeriesEntry[]>>();
+  const subscribed = new Set<string>();
+
+  const watch = <T>(topics: Map<string, Subject<T>>, id: string): Observable<T> =>
+    defer(() => {
+      subscribed.add(id);
+      const topic = topics.get(id) ?? new Subject<T>();
+      topics.set(id, topic);
+      return topic.pipe(finalize(() => subscribed.delete(id)));
+    });
+
   return {
-    connect: () => {},
-    disconnect: () => {},
-    getMonitoredItems: () => {},
-    getSeriesLoad: () => {},
-    getSeriesSystemMemory: () => {},
-    getSeriesSwap: () => {},
-    getSeriesMemory: () => {},
-    getSeriesThreads: () => {},
-    getSeriesWorkerThreads: () => {},
-    getSeriesDisk: () => {},
-    systemload: signal({ series: [], tsdiff: 0 }),
-    systemmemory: signal({ series: [], tsdiff: 0 }),
-    systemswap: signal({ series: [], tsdiff: 0 }),
-    memory: signal({ series: [], tsdiff: 0 }),
-    threads: signal({ series: [], tsdiff: 0 }),
-    workerThreads: signal({ series: [], tsdiff: 0 }),
-    idleWorkerThreads: signal({ series: [], tsdiff: 0 }),
-    activeWorkerThreads: signal({ series: [], tsdiff: 0 }),
-    disk: signal({ series: [], tsdiff: 0 }),
+    subscribed,
+    watchItem: ({ path }: ItemTopic) => watch(items, path),
+    watchSeries: ({ item, period }: SeriesTopic) => watch(series, `${item}|${period}`),
+    emitItem: (path: string, state: Partial<ItemState>) =>
+      items.get(path)?.next({
+        value: null,
+        last_change: '',
+        last_change_by: '',
+        last_update: '',
+        last_update_by: '',
+        last_value: null,
+        ...state,
+      }),
+    emitSeries: (id: string, entries: SeriesEntry[]) => series.get(id)?.next(entries),
   };
 }
 

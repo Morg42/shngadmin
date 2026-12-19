@@ -1,6 +1,8 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   DestroyRef,
   inject,
   OnInit,
@@ -11,15 +13,19 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { Title } from '@angular/platform-browser';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { MessageService, PrimeTemplate } from 'primeng/api';
+import { MenuItem, MessageService, PrimeTemplate } from 'primeng/api';
 import { Bind } from 'primeng/bind';
 import { ButtonDirective } from 'primeng/button';
 import { Dialog } from 'primeng/dialog';
+import { Menu } from 'primeng/menu';
 import { Message } from 'primeng/message';
 import { CodeEditorComponent } from '../../common/components/code-editor/code-editor.component';
 import { DialogKeysDirective } from '../../common/directives/dialog-keys.directive';
+import { HeaderActionsDirective } from '../../common/directives/header-actions.directive';
 import { FilesApiService, LoggingConfigSaveResult } from '../../common/services/files-api.service';
 import { ServicesApiService } from '../../common/services/services-api.service';
+import { ViewportService } from '../../common/services/viewport.service';
+import { injectTranslate } from '../../common/utils/translate.utils';
 
 @Component({
   selector: 'app-logging-configuration',
@@ -33,7 +39,10 @@ import { ServicesApiService } from '../../common/services/services-api.service';
     FormsModule,
     Dialog,
     DialogKeysDirective,
+    HeaderActionsDirective,
+    Menu,
     Message,
+    NgTemplateOutlet,
     PrimeTemplate,
     TranslatePipe,
   ],
@@ -60,6 +69,21 @@ export class LoggingConfigurationComponent implements OnInit {
   readonly myTextOutput = signal('');
 
   readonly saveResult = signal<LoggingConfigSaveResult | null>(null);
+
+  protected readonly phone = inject(ViewportService).phone;
+  private readonly translateKey = injectTranslate();
+  /** Menu of phones for what wider screens have in the toolbar. */
+  protected readonly moreMenuItems = computed<MenuItem[]>(() => {
+    const translate = this.translateKey();
+    return [
+      {
+        label: translate('BUTTON.DISCARD'),
+        disabled: this.myTextarea() === this.myTextareaOrig(),
+        command: () => this.myTextarea.set(this.myTextareaOrig()),
+      },
+      { label: translate('BUTTON.HELP'), command: () => this.editorHelp_display.set(true) },
+    ];
+  });
 
   ngOnInit() {
     this.titleService.setTitle(this.translate.instant('MENU.LOGGING_CONFIGURATION'));

@@ -133,7 +133,7 @@
   <rect x="240" y="616" width="430" height="52" rx="6" fill="#EDE9FE" stroke="#C4B5FD" stroke-width="1.5"/>
   <text x="455" y="636" text-anchor="middle" font-size="10" font-weight="bold" fill="#4C1D95">⑩ Lazy feature module loads</text>
   <text x="455" y="651" text-anchor="middle" font-size="9" fill="#5B21B6">Angular downloads the JS chunk for system / items / logics / etc.</text>
-  <text x="455" y="663" text-anchor="middle" font-size="9" fill="#5B21B6">SystemComponent and ItemTreeComponent wait for serverReady$ before connecting the event stream.</text>
+  <text x="455" y="663" text-anchor="middle" font-size="9" fill="#5B21B6">The event stream opens when SystemComponent or ItemTreeComponent subscribes to live data.</text>
 
   <!-- Arrows -->
   <!-- 5 → TopNav (render parallel) -->

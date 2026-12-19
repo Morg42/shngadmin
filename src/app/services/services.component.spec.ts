@@ -5,7 +5,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { MessageService } from 'primeng/api';
-import { Observable, of, Subject } from 'rxjs';
+import { NEVER, Observable, of, Subject } from 'rxjs';
 import cacheFixture from '../../testing/fixtures/api/services/cachecheck/default.json';
 import {
   createMockAppConfigService,
@@ -18,6 +18,7 @@ import {
   PullResponse,
   PullStatusResponse,
 } from '../common/models/server-pull';
+import { ServiceStatus } from '../common/models/service-status';
 import { AppConfigService } from '../common/services/app-config.service';
 import { AuthService } from '../common/services/auth.service';
 import { FilesApiService } from '../common/services/files-api.service';
@@ -70,6 +71,7 @@ describe('ServicesComponent', () => {
         of(pullResponse(pullRepo('core', true), pullRepo('plugins', true))),
     ),
     downloadConfigBackup: () => of(new Blob()),
+    getServices: jest.fn((): Observable<ServiceStatus[] | null> => of([])),
   };
 
   const mockServicesApi = {
@@ -184,6 +186,83 @@ describe('ServicesComponent', () => {
 
   it('should build valid_languagelist with 3 language options', () => {
     expect(component.valid_languagelist().length).toBe(3);
+  });
+
+  describe('helper program rows', () => {
+    const entry = (
+      id: string,
+      state: ServiceStatus['state'],
+      detail = '',
+      address = '',
+    ): ServiceStatus => ({ id, label: 'SERVICES.' + id, state, detail, address });
+
+    function rows(...services: ServiceStatus[]): HTMLTableRowElement[] {
+      mockServerApi.getServices.mockReturnValueOnce(of(services));
+      fixture = TestBed.createComponent(ServicesComponent);
+      fixture.detectChanges();
+      return Array.from(fixture.nativeElement.querySelectorAll('tr.helper-service'));
+    }
+
+    const note = (): HTMLElement | null =>
+      fixture.nativeElement.querySelector('.helper-services-note');
+
+    it('explains an empty list, with a link to the docs', () => {
+      expect(rows()).toEqual([]);
+      expect(note()!.textContent).toContain('SERVICES.NO_HELPERS');
+      expect(note()!.querySelector('a')!.href).toContain('/admin/dienste.html');
+    });
+
+    it('tells that the list could not be read', () => {
+      mockServerApi.getServices.mockReturnValueOnce(of(null));
+      fixture = TestBed.createComponent(ServicesComponent);
+      fixture.detectChanges();
+      expect(note()!.textContent).toContain('SERVICES.HELPERS_FAILED');
+      expect(note()!.textContent).not.toContain('SERVICES.NO_HELPERS');
+    });
+
+    it('shows no note beside services, nor while they are read', () => {
+      rows(entry('mqtt', 'running', 'mosquitto'));
+      expect(note()).toBeNull();
+      mockServerApi.getServices.mockReturnValueOnce(NEVER);
+      fixture = TestBed.createComponent(ServicesComponent);
+      fixture.detectChanges();
+      expect(note()).toBeNull();
+    });
+
+    it('shows program and version of a local service', () => {
+      const [row] = rows(entry('mqtt', 'running', 'mosquitto v2.0.18'));
+
+      expect(row.textContent).toContain('mosquitto v2.0.18');
+      expect(row.querySelector('img')!.getAttribute('src')).toBe('assets/img/mqtt_logo.png');
+      expect(row.querySelector('.service-inactive')).toBeNull();
+    });
+
+    it('shows the address of a service reached on another host', () => {
+      const [row] = rows(entry('knx', 'reachable', '', '10.0.0.2:6720'));
+
+      expect(row.textContent).toContain('SERVICES.REACHABLE_AT');
+      expect(row.querySelector('.service-inactive')).toBeNull();
+    });
+
+    it('names no address if none is known', () => {
+      const [row] = rows(entry('zigbee2mqtt', 'reachable'));
+
+      expect(row.textContent).toContain('SERVICES.REACHABLE');
+      expect(row.textContent).not.toContain('SERVICES.REACHABLE_AT');
+    });
+
+    it('warns about an inactive service', () => {
+      const [row] = rows(entry('onewire', 'inactive', '', '127.0.0.1:4304'));
+
+      expect(row.querySelector('.service-inactive')!.textContent).toContain('SERVICES.INACTIVE');
+      expect(row.textContent).toContain('127.0.0.1:4304');
+    });
+
+    it('shows an unknown service with the fallback icon', () => {
+      const [row] = rows(entry('new_thing', 'running', 'thing'));
+
+      expect(row.querySelector('img')!.getAttribute('src')).toBe('assets/img/plugin_unknown.svg');
+    });
   });
 
   describe('stop core button', () => {

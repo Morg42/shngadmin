@@ -1,4 +1,4 @@
-import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
+import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
@@ -7,7 +7,7 @@ import { provideRouter } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { MessageService, TreeNode } from 'primeng/api';
 import { Tree } from 'primeng/tree';
-import { of, throwError } from 'rxjs';
+import { of, Subject } from 'rxjs';
 import {
   createMockAppConfigService,
   createMockAttributeCatalogService,
@@ -23,6 +23,7 @@ import { AuthService } from '../../common/services/auth.service';
 import { ItemsApiService } from '../../common/services/items-api.service';
 import { PluginsApiService } from '../../common/services/plugins-api.service';
 import { ServerApiService } from '../../common/services/server-api.service';
+import { SharedService } from '../../common/services/shared.service';
 import { StreamService } from '../../common/services/stream.service';
 import { ItemSyncDialogComponent } from '../item-sync-dialog/item-sync-dialog.component';
 import { ItemTreeComponent } from './item-tree.component';
@@ -30,6 +31,7 @@ import { ItemTreeComponent } from './item-tree.component';
 describe('ItemTreeComponent', () => {
   let component: ItemTreeComponent;
   let fixture: ComponentFixture<ItemTreeComponent>;
+  let mockStream: ReturnType<typeof createMockStreamService>;
 
   beforeEach(async () => {
     const mockServerApi = {
@@ -38,12 +40,7 @@ describe('ItemTreeComponent', () => {
       shng_serverinfo: {},
     };
 
-    const mockStream = {
-      ...createMockStreamService(),
-      connect: jest.fn(),
-      disconnect: jest.fn(),
-      getMonitoredItems: jest.fn(),
-    };
+    mockStream = createMockStreamService();
 
     const mockItemsApi = {
       getItemList: jest.fn().mockReturnValue(of([])),
@@ -84,8 +81,6 @@ describe('ItemTreeComponent', () => {
       .overrideComponent(ItemTreeComponent, {
         set: {
           imports: [TranslatePipe, Tree],
-          // Component declares its own providers; override with a mock so ngOnInit's connect() call stays inert
-          providers: [{ provide: StreamService, useValue: mockStream }],
           schemas: [NO_ERRORS_SCHEMA],
         },
       })
@@ -100,26 +95,121 @@ describe('ItemTreeComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  it('updateValue() shows the backend message when the item rejects the value', () => {
-    const rejection = new HttpErrorResponse({
-      status: 422,
-      error: { error: 'Item a.b: value "abc" does not match type list.' },
+  describe('monitored items', () => {
+    let shared: SharedService;
+
+    const setMonitored = (...paths: string[]) => {
+      shared.monitoredItemsList.set(paths.map((path) => [path, {}]));
+      fixture.detectChanges();
+    };
+
+    beforeEach(() => {
+      shared = TestBed.inject(SharedService);
+      setMonitored('a', 'b');
     });
-    TestBed.inject(ItemsApiService).changeItemValue = jest
-      .fn()
-      .mockReturnValue(throwError(() => rejection));
 
-    component.updateValue('a.b', { value: 'abc' }, 'list', 'old');
+    afterEach(() => shared.monitoredItemsList.set([]));
 
-    expect(component.showItemAlert).toBe(true);
-    expect(component.alertText).toBe('Item a.b: value "abc" does not match type list.');
-    expect(component.item_val.value).toBe('abc');
-  });
+    it('are subscribed on the stream', () => {
+      expect([...mockStream.subscribed]).toEqual(['a', 'b']);
+    });
 
-  it('updateValue() shows no alert when the value is accepted', () => {
-    component.updateValue('a.b', { value: 'x' }, 'str', 'old');
+    it('show what the stream sends', () => {
+      mockStream.emitItem('b', { value: 5, last_change_by: 'Knx:None', last_update_by: 'a:b' });
 
-    expect(component.showItemAlert).toBe(false);
+      expect(shared.monitoredItemsList()).toEqual([
+        ['a', {}],
+        ['b', expect.objectContaining({ value: 5, last_change_by: 'Knx', last_update_by: 'a:b' })],
+      ]);
+    });
+
+    it('are subscribed when monitoring is switched on', () => {
+      component.monitorItem('c', true);
+      fixture.detectChanges();
+
+      expect([...mockStream.subscribed]).toEqual(['a', 'b', 'c']);
+    });
+
+    it('are released when monitoring is switched off', () => {
+      component.monitorItem('a', false);
+      fixture.detectChanges();
+
+      expect([...mockStream.subscribed]).toEqual(['b']);
+    });
+
+    it('keep their subscription when another item or a value changes', () => {
+      const watchItem = jest.spyOn(mockStream, 'watchItem');
+
+      mockStream.emitItem('a', { value: 1 });
+      component.monitorItem('b', false);
+      fixture.detectChanges();
+
+      expect(watchItem).not.toHaveBeenCalled();
+      expect([...mockStream.subscribed]).toEqual(['a']);
+    });
+
+    it('are released, but stay in the list, when the page is left', () => {
+      fixture.destroy();
+
+      expect(mockStream.subscribed.size).toBe(0);
+      expect(shared.monitoredItemsList().map(([path]) => path)).toEqual(['a', 'b']);
+    });
+
+    describe('when the page opens', () => {
+      let answers: Record<string, Subject<Partial<ItemDetails>[]>>;
+      let getItemDetails: jest.Mock;
+
+      const openPage = () => TestBed.createComponent(ItemTreeComponent).detectChanges();
+
+      beforeEach(() => {
+        answers = { a: new Subject(), b: new Subject() };
+        getItemDetails = jest.fn((path: string) => answers[path]);
+        TestBed.inject(ItemsApiService).getItemDetails = getItemDetails;
+      });
+
+      it('get their first value from the item details if the stream sends nothing', () => {
+        openPage();
+
+        answers['b'].next([{ value: 'x &lt; y', last_change: 'then', changed_by: 'Knx' }]);
+
+        expect(shared.monitoredItemsList()).toEqual([
+          ['a', {}],
+          [
+            'b',
+            expect.objectContaining({
+              value: 'x < y',
+              last_change: 'then',
+              last_change_by: 'Knx',
+            }),
+          ],
+        ]);
+      });
+
+      it('keep the value of the stream when the item details arrive later', () => {
+        openPage();
+        mockStream.emitItem('a', { value: 'new' });
+
+        answers['a'].next([{ value: 'old' }]);
+
+        expect(shared.monitoredItemsList()[0][1]['value']).toBe('new');
+      });
+
+      it('stay empty if the item details cannot be read', () => {
+        openPage();
+
+        answers['a'].next([]);
+
+        expect(shared.monitoredItemsList()[0]).toEqual(['a', {}]);
+      });
+
+      it('are not requested again if they already have data', () => {
+        mockStream.emitItem('a', { value: 1 });
+
+        openPage();
+
+        expect(getItemDetails.mock.calls).toEqual([['b']]);
+      });
+    });
   });
 
   describe('sort mode', () => {
@@ -260,67 +350,6 @@ describe('ItemTreeComponent', () => {
 
     expect(component.itemActionsMenuItems()).not.toBe(first);
   });
-
-  describe('item details: description and remark', () => {
-    const showDetails = (details: Partial<ItemDetails>): string => {
-      component.itemdetails.set({
-        path: 'a.b',
-        name: 'b',
-        type: 'num',
-        config: {},
-        editable_config: {},
-        logics: [],
-        ...details,
-      } as ItemDetails);
-      component.itemdetailsloaded.set(true);
-      fixture.detectChanges();
-      return (
-        (fixture.nativeElement as HTMLElement).querySelector('.item-details-table')?.textContent ??
-        ''
-      );
-    };
-
-    it('shows the remark if set', () => {
-      expect(showDetails({ remark: 'check battery' })).toContain('check battery');
-    });
-
-    it('shows the description if set', () => {
-      expect(showDetails({ description: 'Kitchen window' })).toContain('Kitchen window');
-    });
-
-    it('shows no remark row if the remark is empty or missing', () => {
-      const withEmpty = showDetails({ remark: '' });
-      const withMissing = showDetails({});
-
-      expect(withEmpty).not.toContain('ITEMS.REMARK');
-      expect(withMissing).not.toContain('ITEMS.REMARK');
-    });
-  });
-
-  describe('item details: value editor', () => {
-    const valueEditor = (type: string): HTMLTextAreaElement | null => {
-      component.itemdetails.set({
-        path: 'a.b',
-        name: 'b',
-        type,
-        value: "{'a': 1}",
-        config: {},
-        editable_config: {},
-        logics: [],
-      } as unknown as ItemDetails);
-      component.itemdetailsloaded.set(true);
-      fixture.detectChanges();
-      return (fixture.nativeElement as HTMLElement).querySelector('textarea#item_value');
-    };
-
-    it.each(['str', 'list', 'dict', 'foo'])('offers a text editor for %s items', (type) => {
-      expect(valueEditor(type)).not.toBeNull();
-    });
-
-    it('keeps the value of other types read-only', () => {
-      expect(valueEditor('timestamp')).toBeNull();
-    });
-  });
 });
 
 describe('ItemTreeComponent sync shortcut', () => {
@@ -328,12 +357,6 @@ describe('ItemTreeComponent sync shortcut', () => {
   let mockItemsApi: Record<string, jest.Mock>;
 
   beforeEach(async () => {
-    const mockStream = {
-      ...createMockStreamService(),
-      connect: jest.fn(),
-      disconnect: jest.fn(),
-      getMonitoredItems: jest.fn(),
-    };
     mockItemsApi = {
       getItemList: jest.fn().mockReturnValue(of([])),
       getItemTree: jest.fn().mockReturnValue(of([0, []])),
@@ -355,6 +378,7 @@ describe('ItemTreeComponent sync shortcut', () => {
         { provide: ItemsApiService, useValue: mockItemsApi },
         { provide: PluginsApiService, useValue: {} },
         { provide: AttributeCatalogService, useValue: createMockAttributeCatalogService() },
+        { provide: StreamService, useValue: createMockStreamService() },
         MessageService,
       ],
       schemas: [NO_ERRORS_SCHEMA],
@@ -362,7 +386,6 @@ describe('ItemTreeComponent sync shortcut', () => {
       .overrideComponent(ItemTreeComponent, {
         set: {
           imports: [TranslatePipe, Tree, ItemSyncDialogComponent],
-          providers: [{ provide: StreamService, useValue: mockStream }],
           schemas: [NO_ERRORS_SCHEMA],
         },
       })

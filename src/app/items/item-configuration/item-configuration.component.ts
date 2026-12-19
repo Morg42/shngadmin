@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   DestroyRef,
   inject,
   OnInit,
@@ -11,7 +12,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { MessageService, PrimeTemplate, SelectItem } from 'primeng/api';
+import { MenuItem, MessageService, PrimeTemplate, SelectItem } from 'primeng/api';
 
 import { NgStyle } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -20,7 +21,6 @@ import { Bind } from 'primeng/bind';
 import { ButtonDirective } from 'primeng/button';
 import { Dialog } from 'primeng/dialog';
 import { InputText } from 'primeng/inputtext';
-import { Listbox } from 'primeng/listbox';
 import { Toast } from 'primeng/toast';
 import { CodeEditorComponent } from '../../common/components/code-editor/code-editor.component';
 import { FileEditorLayoutComponent } from '../../common/components/file-editor-layout/file-editor-layout.component';
@@ -28,6 +28,7 @@ import { DialogKeysDirective } from '../../common/directives/dialog-keys.directi
 import { FilesApiService } from '../../common/services/files-api.service';
 import { LogService } from '../../common/services/log.service';
 import { ServicesApiService } from '../../common/services/services-api.service';
+import { injectTranslate } from '../../common/utils/translate.utils';
 import { ItemSyncDialogComponent } from '../item-sync-dialog/item-sync-dialog.component';
 
 @Component({
@@ -38,7 +39,6 @@ import { ItemSyncDialogComponent } from '../item-sync-dialog/item-sync-dialog.co
   imports: [
     Bind,
     ButtonDirective,
-    Listbox,
     FormsModule,
     CodeEditorComponent,
     Dialog,
@@ -69,14 +69,25 @@ export class ItemConfigurationComponent implements OnInit {
   readonly itemSyncDialog = viewChild(ItemSyncDialogComponent);
 
   readonly filelist = signal<string[]>([]);
-  readonly itemFiles = signal<SelectItem[]>([]);
-  selectedItemfile!: SelectItem;
+  readonly itemFiles = signal<SelectItem<string>[]>([]);
+  selectedItemfile!: SelectItem<string>;
 
   readonly myEditFilename = signal('');
   readonly myTextarea = signal('');
   readonly myTextareaOrig = signal('');
 
   readonly cmReadOnly = signal(true);
+
+  private readonly translateKey = injectTranslate();
+  /** Actions on all files besides creating one. */
+  protected readonly pageActions = computed<MenuItem[]>(() => [
+    {
+      id: 'btn-item-sync',
+      label: this.translateKey()('ITEMS.SYNC_NEW_ITEMS'),
+      icon: 'fas fa-file-export',
+      command: () => this.openItemSync(),
+    },
+  ]);
 
   editorHelp_display = false;
   readonly error_display = signal(false);

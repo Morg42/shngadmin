@@ -1,0 +1,22 @@
+<div role="status">
+  @if (panes.hasDraft()) {
+    <div class="draft-notice">
+      <span class="draft-text">{{ 'DRAFT.NOT_SAVED' | translate }}</span>
+      <button
+        pButton
+        type="button"
+        severity="primary"
+        label="{{ 'DRAFT.RESUME' | translate }}"
+        (click)="panes.resumeDraft()"
+      ></button>
+      <button
+        pButton
+        type="button"
+        severity="secondary"
+        icon="fas fa-times"
+        [attr.aria-label]="'BUTTON.DISCARD' | translate"
+        (click)="panes.discardDraft()"
+      ></button>
+    </div>
+  }
+</div>

@@ -16,6 +16,7 @@ import {
   createMockStreamService,
   translateTestingModule,
 } from '../../../testing/test-helpers';
+import { SeriesEntry } from '../../common/models/stream-topic';
 import { AppConfigService } from '../../common/services/app-config.service';
 import { AuthService } from '../../common/services/auth.service';
 import { ServerApiService } from '../../common/services/server-api.service';
@@ -26,18 +27,7 @@ describe('SystemComponent', () => {
   let component: SystemComponent;
   let fixture: ComponentFixture<SystemComponent>;
 
-  const mockStream = {
-    ...createMockStreamService(),
-    connect: jest.fn(),
-    disconnect: jest.fn(),
-    getSeriesLoad: jest.fn(),
-    getSeriesSystemMemory: jest.fn(),
-    getSeriesSwap: jest.fn(),
-    getSeriesMemory: jest.fn(),
-    getSeriesThreads: jest.fn(),
-    getSeriesWorkerThreads: jest.fn(),
-    getSeriesDisk: jest.fn(),
-  };
+  let mockStream: ReturnType<typeof createMockStreamService>;
 
   const mockServerApi = {
     getSystemStats: () => of(systeminfoFixture),
@@ -48,6 +38,7 @@ describe('SystemComponent', () => {
   };
 
   beforeEach(async () => {
+    mockStream = createMockStreamService();
     globalThis.ResizeObserver ??= class {
       observe(): void {}
       unobserve(): void {}
@@ -60,7 +51,10 @@ describe('SystemComponent', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: AuthService, useValue: createMockAuthService() },
-        { provide: AppConfigService, useValue: createMockAppConfigService() },
+        {
+          provide: AppConfigService,
+          useValue: { ...createMockAppConfigService(), resourceGraphPeriod: '48h' },
+        },
         { provide: ServerApiService, useValue: mockServerApi },
         { provide: StreamService, useValue: mockStream },
       ],
@@ -69,7 +63,6 @@ describe('SystemComponent', () => {
       .overrideComponent(SystemComponent, {
         set: {
           imports: [TranslatePipe, CommonModule, Popover, Tabs, TabList, Tab, TabPanels, TabPanel],
-          providers: [{ provide: StreamService, useValue: mockStream }],
           schemas: [NO_ERRORS_SCHEMA],
         },
       })
@@ -95,6 +88,56 @@ describe('SystemComponent', () => {
     expect(text).toContain('wlan0: 10.0.1.5');
     expect(text).toContain('SYSTEM.ADDRESSES_MORE');
     expect(text).not.toContain('fd00::174');
+  });
+
+  describe('charts', () => {
+    const entry = (time: string, value: number): SeriesEntry => [0, value, { date: '', time }];
+
+    it('subscribe their series for the configured period and release them', () => {
+      expect([...mockStream.subscribed].sort()).toEqual(
+        [
+          'env.core.memory',
+          'env.core.scheduler.idle_threads',
+          'env.core.scheduler.worker_threads',
+          'env.core.threads',
+          'env.system.diskusagepercent',
+          'env.system.load',
+          'env.system.memory.used',
+          'env.system.swap',
+        ].map((item) => `${item}|48h`),
+      );
+
+      fixture.destroy();
+
+      expect(mockStream.subscribed.size).toBe(0);
+    });
+
+    it('show the latest series', () => {
+      mockStream.emitSeries('env.system.load|48h', [entry('12:00:00', 1), entry('12:05:00', 2)]);
+
+      expect(component.chartdataLoad().labels).toEqual(['12:00', '12:05']);
+      expect(component.chartdataLoad().datasets[0].data).toEqual([1, 2]);
+    });
+
+    it.each([
+      ['env.system.memory.used', () => component.chartdataSystemMemory()],
+      ['env.system.swap', () => component.chartdataSwap()],
+      ['env.core.memory', () => component.chartdataMemory()],
+    ])('show %s in MByte', (item, chartdata) => {
+      mockStream.emitSeries(`${item}|48h`, [entry('12:00:00', 3_500_000)]);
+
+      expect(chartdata().datasets[0].data).toEqual([3.5]);
+    });
+
+    it('show active workers as the started ones that are not idle', () => {
+      mockStream.emitSeries('env.core.scheduler.worker_threads|48h', [entry('12:00:00', 10)]);
+      mockStream.emitSeries('env.core.scheduler.idle_threads|48h', [entry('12:00:00', 7)]);
+
+      expect(component.chartdataWorkerThreads().datasets.map((set) => set.data)).toEqual([
+        [10],
+        [3],
+      ]);
+    });
   });
 
   describe('Docker interfaces', () => {
@@ -177,21 +220,21 @@ describe('SystemComponent', () => {
 
     it('should populate pypiinfo after switching to PyPI tab', async () => {
       jest.useFakeTimers();
-      component.onTabChange('2');
+      component.onTabChange('pypi');
       await jest.advanceTimersByTimeAsync(0);
       expect(component.pypiinfo().length).toBe(pypiFixture.length);
     });
 
     it('should set loading to false after pypi data arrives', async () => {
       jest.useFakeTimers();
-      component.onTabChange('2');
+      component.onTabChange('pypi');
       await jest.advanceTimersByTimeAsync(0);
       expect(component.loading()).toBe(false);
     });
 
     it('should count plugin requirements correctly from pypi fixture', async () => {
       jest.useFakeTimers();
-      component.onTabChange('2');
+      component.onTabChange('pypi');
       await jest.advanceTimersByTimeAsync(0);
       const expected = pypiFixture.filter((p) => p.is_required_for_plugins === true).length;
       expect(component.plugincount()).toBe(expected);

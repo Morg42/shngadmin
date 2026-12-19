@@ -1,0 +1,25 @@
+{
+  "services": [
+    {
+      "id": "knx",
+      "label": "SERVICES.KNX_SUPPORT",
+      "state": "running",
+      "detail": "knxd v0.14.30",
+      "address": ""
+    },
+    {
+      "id": "mqtt",
+      "label": "SERVICES.MQTT_SUPPORT",
+      "state": "reachable",
+      "detail": "",
+      "address": "mqtt-broker.home.example.org:1883"
+    },
+    {
+      "id": "onewire",
+      "label": "SERVICES.OW_SUPPORT",
+      "state": "inactive",
+      "detail": "",
+      "address": "127.0.0.1:4304"
+    }
+  ]
+}

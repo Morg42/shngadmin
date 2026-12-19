@@ -37,8 +37,8 @@ body {
   align-items: flex-start;
   flex-wrap: unset;
   padding: 0;
-  margin-bottom: 5px; /* leave a bit space to the data body of the page */
-  height: 55px;
+  margin-bottom: var(--navbar-gap);
+  height: var(--navbar-bar-height);
   width: 100%;
   background-color: var(--menu-background-color);
   border-top: 1px solid #ddd;
@@ -71,7 +71,7 @@ body {
    deliberately not overflow:hidden: .help/.theme are position:relative so
    their dropdown's containing block is that (small, predictable) wrapper
    rather than an ancestor further up, and overflow:hidden here would clip
-   that dropdown at the 55px navbar height. */
+   that dropdown at the navbar height. */
 .topnav::after {
   content: '';
   display: table;
@@ -285,6 +285,13 @@ body {
   position: relative;
 }
 
+/* Title, back arrow and buttons of the page: part of the bar on phones only */
+.navbar-title,
+.navbar-actions,
+.navbar-back {
+  display: none;
+}
+
 /* Mobile controls bar (hamburger + logout icon) — hidden on desktop */
 .navbar-mobile {
   display: none;
@@ -302,7 +309,7 @@ body {
   text-decoration: none;
   cursor: pointer;
   font-size: var(--font-size-nav);
-  height: 55px;
+  height: var(--navbar-bar-height);
   box-sizing: border-box;
 }
 
@@ -321,7 +328,7 @@ body {
   color: var(--menu-textcolor);
   font-family: inherit;
   line-height: 1;
-  height: 55px;
+  height: var(--navbar-bar-height);
   box-sizing: border-box;
 }
 
@@ -336,12 +343,11 @@ body {
 .drawer {
   display: none; /* desktop: drawer not rendered visually */
   position: fixed;
-  top: 55px; /* bottom edge of the .navbar (height: 55px) */
+  top: var(--navbar-bar-height);
   right: 0;
   width: 280px;
-  height: calc(100vh - 55px);
+  height: calc(100dvh - var(--navbar-bar-height));
   background: var(--drawer-bg);
-  box-shadow: -2px 0 12px rgba(0, 0, 0, 0.25);
   transform: translateX(100%);
   transition: transform 0.25s ease;
   overflow-y: auto;
@@ -463,18 +469,22 @@ body {
   color: var(--menu-background-color-hover);
 }
 
-/* Width less than 885px -> switch logo to small */
-@media screen and (max-width: 885px) {
+/* Compact menu bar: small logo, tighter entries, icon-only help and logout.
+   Upper bound = width of the full bar in the widest translation (French). */
+@media (max-width: 1280px) {
   .navbar .logo {
     display: none;
   }
   .navbar .logo-small {
     display: initial;
   }
-}
-
-/* Width less than 790px -> switch logout to icon-only */
-@media screen and (max-width: 790px) {
+  .topnav a,
+  .dropdown .dropbtn,
+  .help-btn,
+  .theme-btn {
+    padding-left: 7px;
+    padding-right: 7px;
+  }
   .topnav .logout {
     display: none;
   }
@@ -492,8 +502,8 @@ body {
   }
 }
 
-/* Width less than 720px -> switch to drawer mode */
-@media screen and (max-width: 720px) {
+/* Drawer mode: below the width of the compact bar in the widest translation */
+@media (max-width: 980px) {
   .navbar .logo {
     display: initial;
   }
@@ -517,9 +527,65 @@ body {
 
   .drawer.drawer-open {
     transform: translateX(0);
+    box-shadow: -2px 0 12px rgba(0, 0, 0, 0.25);
   }
 
   .drawer-backdrop.active {
     display: block;
+  }
+}
+
+/* Phones: one header row with title and menu, everything else is in the drawer */
+@media (max-width: 600px) {
+  .navbar {
+    display: flex;
+    align-items: center;
+  }
+  .navbar .logo {
+    display: none;
+  }
+  .navbar .logo-small {
+    display: block;
+    align-self: center;
+    margin-top: 0;
+  }
+  .navbar:has(.navbar-back) .logo-small,
+  .navbar-mobile > :not(.hamburger) {
+    display: none;
+  }
+  .navbar-back {
+    display: block;
+    width: 44px;
+    height: 44px;
+    border: none;
+    background: none;
+    font-size: var(--font-size-nav);
+    color: var(--menu-textcolor);
+  }
+  .navbar-actions {
+    display: flex;
+    flex-shrink: 0;
+    gap: 4px;
+  }
+  .navbar-mobile {
+    margin-right: 0;
+  }
+  /* Above the panes that cover the bar, see ListDetailLayoutComponent */
+  .hamburger {
+    position: relative;
+    z-index: 11;
+    width: var(--hamburger-width);
+  }
+  .navbar-title {
+    display: block;
+    flex: 1;
+    min-width: 0;
+    margin: 0 6px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: var(--shng-blue);
   }
 }

@@ -7,7 +7,11 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { HeaderActionsDirective } from '../../common/directives/header-actions.directive';
+import { UrlTabsDirective } from '../../common/directives/url-tabs.directive';
 import { AppConfigService } from '../../common/services/app-config.service';
+import { ViewportService } from '../../common/services/viewport.service';
+import { PAGE_TABS } from '../../navigation';
 
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 
@@ -77,6 +81,7 @@ interface SystemConfig {
   styleUrls: ['./system-config.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    UrlTabsDirective,
     Bind,
     Tabs,
     TabList,
@@ -91,6 +96,7 @@ interface SystemConfig {
     ButtonDirective,
     Dialog,
     DialogKeysDirective,
+    HeaderActionsDirective,
     Message,
     FormsModule,
     InputText,
@@ -98,6 +104,7 @@ interface SystemConfig {
   ],
 })
 export class SystemConfigComponent implements OnInit {
+  readonly tabs = PAGE_TABS.systemConfig;
   private readonly destroyRef = inject(DestroyRef);
   private dataService = inject(ConfigApiService);
   private dataServiceServer = inject(ServerApiService);
@@ -132,6 +139,8 @@ export class SystemConfigComponent implements OnInit {
 
   readonly data_changed = signal(false);
   readonly restart_core_button = signal(false);
+
+  protected readonly phone = inject(ViewportService).phone;
 
   dialog_readonly = false;
 

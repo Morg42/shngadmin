@@ -1,33 +1,43 @@
 <div class="navbar">
   <img class="logo" ngSrc="assets/img/logo_long.png" height="29" width="125" priority />
   <img class="logo-small" ngSrc="assets/img/logo_small_32x32.png" height="32" width="32" />
+  @if (location().parent; as parent) {
+    <button
+      type="button"
+      class="navbar-back"
+      [attr.aria-label]="'BUTTON.BACK' | translate"
+      (click)="leaveSubPage(parent)"
+    >
+      <i class="fas fa-arrow-left"></i>
+    </button>
+  }
+  <h1 class="navbar-title">{{ location().title | translate }}</h1>
+  <div class="navbar-actions shng-toolbar" [inert]="panes.anyOpen()">
+    <ng-container [ngTemplateOutlet]="headerActions.current() ?? null" />
+  </div>
   <div #topnav class="topnav" id="myTopnav">
-    @for (menuEntry of this.menu(); track menuEntry.label) {
-      @if (menuEntry.visible === true && this.loggedIn()) {
-        @if (menuEntry.items.length === 0) {
-          <a
-            (click)="disableResponsiveMenu(menuEntry, false)"
-            [routerLink]="menuEntry.routerLink"
-            routerLinkActive="active"
-            >{{ menuEntry.label }}</a
-          >
-        }
-        @if (menuEntry.items.length > 0) {
+    @if (loggedIn()) {
+      @for (section of navigation; track section.label) {
+        @if (section.pages.length === 0) {
+          <a (click)="disableResponsiveMenu(section, false)" [routerLink]="section.path" routerLinkActive="active">{{
+            section.label | translate
+          }}</a>
+        } @else {
           <div class="dropdown" routerLinkActive="active">
-            <button (mouseenter)="enableDropdownMenu()" class="dropbtn" (click)="onMenuHeaderClick(menuEntry)">
+            <button (mouseenter)="enableDropdownMenu()" class="dropbtn" (click)="onMenuHeaderClick(section)">
               <span
-                >{{ menuEntry.label }}
+                >{{ section.label | translate }}
                 <div class="show-caret"><i class="fa fa-caret-down"></i></div
               ></span>
             </button>
-            <div id="menu-{{ menuEntry.label }}" class="dropdown-content">
-              @for (submenuEntry of menuEntry.items; track submenuEntry.label) {
+            <div [attr.data-section]="section.label" class="dropdown-content">
+              @for (page of section.pages; track page.path) {
                 <a
-                  (click)="disableResponsiveMenu(menuEntry)"
-                  [routerLink]="submenuEntry.routerLink"
+                  (click)="disableResponsiveMenu(section)"
+                  [routerLink]="page.path"
                   routerLinkActive="active"
-                  [routerLinkActiveOptions]="{ exact: true }"
-                  >{{ submenuEntry.label }}</a
+                  [routerLinkActiveOptions]="byPath"
+                  >{{ page.label | translate }}</a
                 >
               }
             </div>
@@ -80,7 +90,7 @@
     </div>
   </div>
 
-  <!-- Mobile controls: shown only at ≤720px -->
+  <!-- Mobile controls: shown only at ≤980px -->
   <div class="navbar-mobile">
     @if (loggedIn() && loginRequired()) {
       <a (click)="logout()"><i class="fas fa-sign-out-alt"></i></a>
@@ -103,33 +113,33 @@
 </div>
 
 <!-- Side drawer (mobile only, always in DOM, off-screen when closed) -->
-<nav class="drawer" [class.drawer-open]="drawerOpen" aria-label="Main navigation">
-  @for (menuEntry of this.menu(); track menuEntry.label) {
-    @if (menuEntry.visible === true && this.loggedIn()) {
-      @if (menuEntry.items.length === 0) {
+<nav #drawer class="drawer" [class.drawer-open]="drawerOpen" aria-label="Main navigation">
+  @if (loggedIn()) {
+    @for (section of navigation; track section.label) {
+      @if (section.pages.length === 0) {
         <a
           (click)="closeDrawer()"
-          [routerLink]="menuEntry.routerLink"
-          routerLinkActive="active"
-          [routerLinkActiveOptions]="{ exact: true }"
-          >{{ menuEntry.label }}</a
+          [routerLink]="section.path"
+          [class.active]="location().page?.path === section.path"
+          >{{ section.label | translate }}</a
         >
-      }
-      @if (menuEntry.items.length > 0) {
-        <div class="drawer-section" [class.open]="drawerOpenSections.has(menuEntry.label)" routerLinkActive="active">
-          <button class="drawer-section-header" (click)="toggleDrawerSection(menuEntry.label)">
-            {{ menuEntry.label }}
+      } @else {
+        <div class="drawer-section" [class.open]="drawerOpenSections.has(section.label)" routerLinkActive="active">
+          <button class="drawer-section-header" (click)="toggleDrawerSection(section.label)">
+            {{ section.label | translate }}
             <i class="fa fa-chevron-down"></i>
           </button>
           <div class="drawer-section-items">
-            @for (submenuEntry of menuEntry.items; track submenuEntry.label) {
-              <a
-                (click)="closeDrawer()"
-                [routerLink]="submenuEntry.routerLink"
-                routerLinkActive="active"
-                [routerLinkActiveOptions]="{ exact: true }"
-                >{{ submenuEntry.label }}</a
-              >
+            @for (page of section.pages; track page.path) {
+              @for (tab of (phone() && page.tabs) || [undefined]; track tab?.id) {
+                <a
+                  (click)="closeDrawer()"
+                  [routerLink]="page.path"
+                  [queryParams]="$first ? {} : { tab: tab?.id }"
+                  [class.active]="location().page?.path === page.path && (!tab || location().tab?.id === tab.id)"
+                  >{{ tab?.title ?? tab?.label ?? page.label | translate }}</a
+                >
+              }
             }
           </div>
         </div>

@@ -1,5 +1,5 @@
 .shngbody {
-  height: calc(100vh - var(--navbar-height));
+  height: calc(100dvh - var(--navbar-height));
   overflow: hidden;
   margin: 0;
   padding: 0 var(--page-padding) var(--page-padding) var(--page-padding);
@@ -56,7 +56,7 @@
 /* Push the CM editor down so the floating filter bar doesn't cover the first line */
 .log-filter-row--fullscreen ~ .log-editor-area app-code-editor.cm-fullscreen {
   top: 44px !important;
-  height: calc(100vh - 44px) !important;
+  height: calc(100dvh - 44px) !important;
 }
 
 .log-editor-area {
@@ -71,4 +71,49 @@
 .log-editor-area app-code-editor {
   flex: 1;
   min-height: 0;
+}
+
+.log-paging-bar {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 4px;
+}
+
+@media (max-width: 600px) {
+  .log-wide-only,
+  .log-filter-row--closed {
+    display: none !important; /* inline style */
+  }
+  .log-toolbar {
+    flex-wrap: nowrap;
+    padding-top: 4px;
+  }
+  .log-toolbar-group {
+    margin-left: 0;
+  }
+  .log-select {
+    flex: 2;
+    min-width: 0;
+  }
+  /* The name of the log needs more room than the date of the file */
+  .log-select:first-of-type {
+    flex: 3;
+  }
+  .log-select .p-select-label {
+    padding-right: 0;
+  }
+  .log-filter-row {
+    padding-top: 6px;
+  }
+  #text_filter {
+    flex: 1;
+    min-width: 0;
+    margin-left: 0 !important; /* inline style */
+  }
+  .log-editor-area {
+    margin-top: 6px !important; /* inline style */
+    padding: 0 !important; /* inline style */
+  }
 }

@@ -1,69 +1,47 @@
 <div class="shngbody">
-  <div class="shng-page-header">{{ 'MENU.ITEM_STRUCTS' | translate }}</div>
-  <div class="shng-page-body page-body">
-    <p-accordion [multiple]="true">
-      @for (group of structsGroups(); track group) {
-        <p-accordion-panel [value]="$index">
-          <p-accordion-header>
-            @if (group === 'my') {
-              <span class="shng_heading">{{ group }} structs</span>
-            }
-            @if (group !== 'my') {
-              <span class="shng_heading">{{ group }} plugin-structs</span>
-            }
-          </p-accordion-header>
-          <p-accordion-content>
-            <p-accordion [multiple]="true">
-              @for (struct of getStructListByGroup(group); track struct) {
-                @if (struct.indexOf(group + '.') === 0 || group === globalStructsID || group === 'my') {
-                  <p-accordion-panel [value]="$index">
-                    <p-accordion-header>
-                      @if (structsDict()[struct]['name'] === undefined) {
-                        <span>{{ struct }}</span>
-                      }
-                      @if (structsDict()[struct]['name'] !== undefined) {
-                        <span>{{ struct }}</span> &nbsp; &nbsp; ({{ structsDict()[struct]['name'] }})
-                      }
-                    </p-accordion-header>
-                    <p-accordion-content>
-                      <div style="margin-left: 17px">
-                        <button
-                          pButton
-                          label="{{ 'ITEMS.REDUCE ALL' | translate }}"
-                          type="button"
-                          style="margin-right: 5px; margin-bottom: 4px"
-                          icon="fa fa-folder"
-                          (click)="collapseAll(displayTrees()[struct], struct)"
-                          severity="secondary"
-                        ></button>
-                        <button
-                          pButton
-                          label="{{ 'ITEMS.EXPAND ALL' | translate }}"
-                          type="button"
-                          style="margin-right: 5px; margin-bottom: 4px"
-                          icon="fa fa-folder-open"
-                          (click)="expandAll(displayTrees()[struct], struct)"
-                          severity="secondary"
-                        ></button>
-
-                        <p-tree
-                          [value]="displayTrees()[struct]"
-                          selectionMode="single"
-                          [(selection)]="selectedItem"
-                          emptyMessage="{{ 'ITEMS.NO ITEMS' | translate }}"
-                          [style]="{ width: '100%' }"
-                        >
-                          <ng-template let-node pTemplate="default"> {{ node.label }} &nbsp; </ng-template>
-                        </p-tree>
-                      </div>
-                    </p-accordion-content>
-                  </p-accordion-panel>
-                }
-              }
-            </p-accordion>
-          </p-accordion-content>
-        </p-accordion-panel>
-      }
-    </p-accordion>
+  <div class="shng-page-header">
+    <span class="shng-page-title">{{ 'MENU.ITEM_STRUCTS' | translate }}</span>
+    <span class="list-filter">
+      <input
+        pInputText
+        type="text"
+        class="list-filter-input"
+        [placeholder]="'FILTER' | translate"
+        [value]="filterText()"
+        (input)="filterText.set($any($event.target).value)"
+      />
+    </span>
   </div>
+  <app-record-list [groups]="recordGroups()">
+    <ng-template #recordContent let-struct>
+      <div class="struct-actions">
+        <button
+          pButton
+          label="{{ 'ITEMS.EXPAND ALL' | translate }}"
+          type="button"
+          icon="fa fa-folder-open"
+          (click)="expandAll(displayTrees()[struct], struct)"
+          severity="secondary"
+        ></button>
+        <button
+          pButton
+          label="{{ 'ITEMS.REDUCE ALL' | translate }}"
+          type="button"
+          icon="fa fa-folder"
+          (click)="collapseAll(displayTrees()[struct], struct)"
+          severity="secondary"
+        ></button>
+      </div>
+      <p-tree
+        [value]="displayTrees()[struct]"
+        selectionMode="single"
+        class="struct-tree"
+        (onNodeSelect)="toggle($event.node, struct)"
+        emptyMessage="{{ 'ITEMS.NO ITEMS' | translate }}"
+        [style]="{ width: '100%' }"
+      >
+        <ng-template let-node pTemplate="default">{{ node.label }}</ng-template>
+      </p-tree>
+    </ng-template>
+  </app-record-list>
 </div>

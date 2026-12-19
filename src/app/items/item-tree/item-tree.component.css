@@ -8,7 +8,7 @@
 }
 
 .shngbody {
-  height: calc(100vh - var(--navbar-height));
+  height: calc(100dvh - var(--navbar-height));
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -41,36 +41,34 @@
   flex: 0 0 auto;
 }
 
-.items-body {
-  flex: 1;
-  min-height: 0;
-  overflow: hidden;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  column-gap: var(--grid-gutter);
+.tree-actions {
+  display: flex;
+  gap: 6px;
+}
+
+@media (max-width: 600px) {
+  .items-toolbar .row {
+    flex-wrap: nowrap;
+    align-items: center;
+  }
+  .items-toolbar .tree-actions {
+    flex: none;
+  }
+  .items-toolbar .form-group {
+    margin-bottom: 0;
+  }
+  .items-toolbar input {
+    width: 100%;
+    min-height: 44px;
+  }
 }
 
 .items-tree-panel,
-.items-detail-panel {
+.items-tree-panel > .card,
+.items-tree-panel .card-body {
+  flex: 1;
   min-height: 0;
   min-width: 0;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-}
-
-.items-tree-panel > .card,
-.items-detail-panel > .card {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.items-tree-panel .card-body,
-.items-detail-panel .card-body {
-  flex: 1;
-  min-height: 0;
   display: flex;
   flex-direction: column;
 }
@@ -84,63 +82,6 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
-}
-
-.items-detail-panel .card-header {
-  flex: 0 0 auto;
-}
-
-/* float:right (the old layout here) doesn't participate in wrapping, so at
-   narrow widths the title text and the floated buttons/badges collided
-   instead of stacking - same issue already fixed for .log-toolbar. */
-.item-detail-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-}
-
-.item-detail-header-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  margin-left: auto;
-}
-
-.items-detail-panel .card-text {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-#tree_detail {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  overflow-x: auto;
-}
-
-/* Long values used to trigger the global textarea rule's overflow-x
-   scrollbar (styles.css), which sat over the last line of text and made
-   it unreadable. Wrapping here lets pTextarea's autoResize grow the
-   field's height to fit instead — #tree_detail above scrolls the whole
-   panel if that ever exceeds the visible area. */
-.item-value-textarea {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  overflow-x: hidden;
-}
-
-/* Without this, the table's default auto layout sizes the value column
-   to the textarea's unwrapped intrinsic width (percentage widths don't
-   count during that pass), so a long value widened the whole table
-   instead of wrapping — table-layout: fixed pins the column widths from
-   the header row so cell content has to wrap within them instead. */
-.item-details-table {
-  table-layout: fixed;
-  width: 100%;
 }
 
 /* Monitored items tab: scrollable area matching the page bottom boundary.
@@ -181,4 +122,12 @@
   font-size: 0.9em;
   color: var(--text-muted);
   cursor: pointer;
+}
+
+@media (max-width: 600px) {
+  .monitored-container {
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
 }

@@ -14,6 +14,7 @@ import {
   createMockAuthService,
   translateTestingModule,
 } from '../../../testing/test-helpers';
+import { FileEditorLayoutComponent } from '../../common/components/file-editor-layout/file-editor-layout.component';
 import { AppConfigService } from '../../common/services/app-config.service';
 import { AuthService } from '../../common/services/auth.service';
 import { FilesApiService } from '../../common/services/files-api.service';
@@ -189,7 +190,7 @@ describe('ItemConfigurationComponent item sync', () => {
     })
       .overrideComponent(ItemConfigurationComponent, {
         set: {
-          imports: [TranslatePipe, ItemSyncDialogComponent, Toast],
+          imports: [TranslatePipe, FileEditorLayoutComponent, ItemSyncDialogComponent, Toast],
           schemas: [NO_ERRORS_SCHEMA],
         },
       })

@@ -1,19 +1,161 @@
+@if (phone()) {
+  <ng-container *appHeaderActions>
+    <ng-container [ngTemplateOutlet]="newButton" />
+    @if (pageActions().length > 0) {
+      <button
+        pButton
+        type="button"
+        icon="fas fa-ellipsis-v"
+        [attr.aria-label]="'BUTTON.MORE' | translate"
+        (click)="pageMenu.toggle($event)"
+        severity="secondary"
+      ></button>
+    }
+  </ng-container>
+}
 <div class="file-editor-outer">
-  @if (title) {
+  @if (title(); as title) {
     <div class="shng-page-header">{{ title }}</div>
   }
   <div class="file-editor-body">
-    <div class="file-editor-buttons-left">
-      <ng-content select="[slot=buttons-left]" />
-    </div>
-    <div class="file-editor-buttons-right">
-      <ng-content select="[slot=buttons-right]" />
-    </div>
+    @if (!phone()) {
+      <div class="file-editor-buttons-left shng-toolbar">
+        @if (!newAboveList()) {
+          <ng-container [ngTemplateOutlet]="newAndDelete" />
+        }
+        @for (action of pageActions(); track action.label) {
+          <button
+            pButton
+            [label]="action.label ?? ''"
+            type="button"
+            [attr.id]="action.id"
+            [disabled]="action.disabled"
+            [icon]="action.icon ?? ''"
+            (click)="action.command?.({})"
+            severity="secondary"
+          ></button>
+        }
+      </div>
+    }
     <div class="file-editor-list">
-      <ng-content select="[slot=filelist]" />
+      @if (!phone()) {
+        <div class="file-editor-list-header shng-toolbar">
+          @if (newAboveList()) {
+            <div><ng-container [ngTemplateOutlet]="newAndDelete" /></div>
+          }
+          <span class="file-editor-list-title"><i [class]="listIcon()"></i> {{ listTitle() }}</span>
+        </div>
+      }
+      @if (phone()) {
+        <app-record-list [groups]="records()" [unsaved]="unsaved()" (opened)="pick($event)">
+          <ng-template #recordHeader>
+            <ng-container [ngTemplateOutlet]="saveButton" />
+            <button
+              pButton
+              type="button"
+              icon="fas fa-ellipsis-v"
+              [attr.aria-label]="'BUTTON.MORE' | translate"
+              (click)="moreMenu.toggle($event)"
+              severity="secondary"
+            ></button>
+          </ng-template>
+          <ng-template #recordContent>
+            <div class="file-editor-page">
+              <ng-container [ngTemplateOutlet]="editor()" />
+            </div>
+          </ng-template>
+        </app-record-list>
+      } @else {
+        <p-listbox
+          [options]="listOptions()"
+          [ngModel]="selected()"
+          [disabled]="unsaved()"
+          (onChange)="$event.value && fileSelected.emit($event.value)"
+          optionLabel="label"
+          [style]="{ width: '100%' }"
+        />
+      }
     </div>
-    <div class="file-editor-content">
-      <ng-content select="[slot=editor]" />
-    </div>
+    @if (!phone()) {
+      <div class="file-editor-buttons-right shng-toolbar">
+        <div class="file-editor-label">
+          @if (file()) {
+            <ng-content select="[slot=file-label]" />
+          }
+        </div>
+        <ng-container [ngTemplateOutlet]="saveButton" />
+        <button
+          pButton
+          label="{{ 'BUTTON.DISCARD' | translate }}"
+          type="button"
+          [disabled]="!unsaved()"
+          icon="fa fa-undo"
+          (click)="discard.emit()"
+          severity="secondary"
+        ></button>
+        @for (action of fileActions(); track action.label) {
+          <button
+            pButton
+            [label]="action.label ?? ''"
+            type="button"
+            [disabled]="action.disabled"
+            [icon]="action.icon ?? ''"
+            (click)="action.command?.({})"
+            severity="secondary"
+          ></button>
+        }
+        <button
+          pButton
+          label="{{ 'BUTTON.HELP' | translate }}"
+          type="button"
+          icon="fa fa-question"
+          (click)="help.emit()"
+          severity="secondary"
+        ></button>
+      </div>
+      <div class="file-editor-content">
+        <ng-container [ngTemplateOutlet]="editor()" />
+      </div>
+    }
   </div>
 </div>
+
+<ng-template #saveButton>
+  <button
+    pButton
+    label="{{ 'BUTTON.SAVE' | translate }}"
+    type="button"
+    [disabled]="!unsaved()"
+    icon="fa fa-save"
+    (click)="save.emit()"
+    severity="success"
+  ></button>
+</ng-template>
+
+<p-menu #moreMenu [model]="moreMenuItems()" [popup]="true" appendTo="body" />
+<p-menu #pageMenu [model]="pageMenuItems()" [popup]="true" appendTo="body" />
+
+<ng-template #newButton>
+  <button
+    pButton
+    [label]="newLabel()"
+    type="button"
+    [disabled]="unsaved()"
+    icon="fa fa-plus"
+    (click)="create.emit()"
+    severity="success"
+  ></button>
+</ng-template>
+
+<ng-template #newAndDelete>
+  <ng-container [ngTemplateOutlet]="newButton" />
+  <button
+    pButton
+    type="button"
+    class="delete-file"
+    [disabled]="!file()"
+    icon="far fa-trash-alt"
+    (click)="deleteFile.emit()"
+    severity="danger"
+  ></button>
+</ng-template>

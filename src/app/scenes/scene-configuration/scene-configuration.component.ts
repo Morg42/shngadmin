@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   DestroyRef,
   inject,
   OnInit,
@@ -10,7 +11,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { MessageService, PrimeTemplate, SelectItem } from 'primeng/api';
+import { MenuItem, MessageService, PrimeTemplate, SelectItem } from 'primeng/api';
 
 import { NgStyle } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -19,7 +20,6 @@ import { Bind } from 'primeng/bind';
 import { ButtonDirective } from 'primeng/button';
 import { Dialog } from 'primeng/dialog';
 import { InputText } from 'primeng/inputtext';
-import { Listbox } from 'primeng/listbox';
 import { CodeEditorComponent } from '../../common/components/code-editor/code-editor.component';
 import { FileEditorLayoutComponent } from '../../common/components/file-editor-layout/file-editor-layout.component';
 import { DialogKeysDirective } from '../../common/directives/dialog-keys.directive';
@@ -27,6 +27,7 @@ import { FilesApiService } from '../../common/services/files-api.service';
 import { LogService } from '../../common/services/log.service';
 import { ScenesApiService } from '../../common/services/scenes-api.service';
 import { ServicesApiService } from '../../common/services/services-api.service';
+import { injectTranslate } from '../../common/utils/translate.utils';
 
 @Component({
   selector: 'app-scene-configuration',
@@ -36,7 +37,6 @@ import { ServicesApiService } from '../../common/services/services-api.service';
   imports: [
     Bind,
     ButtonDirective,
-    Listbox,
     FormsModule,
     CodeEditorComponent,
     Dialog,
@@ -64,8 +64,8 @@ export class SceneConfigurationComponent implements OnInit {
   readonly codeEditor = viewChild<CodeEditorComponent>('codeeditor');
 
   readonly filelist = signal<string[]>([]);
-  readonly sceneFiles = signal<SelectItem[]>([]);
-  selectedScenefile!: SelectItem;
+  readonly sceneFiles = signal<SelectItem<string>[]>([]);
+  selectedScenefile!: SelectItem<string>;
 
   readonly reloadScenesButtonDisabled = signal(false);
 
@@ -74,6 +74,17 @@ export class SceneConfigurationComponent implements OnInit {
   readonly myTextareaOrig = signal('');
 
   readonly cmReadOnly = signal(true);
+
+  private readonly translateKey = injectTranslate();
+  /** Actions on all files besides creating one. */
+  protected readonly pageActions = computed<MenuItem[]>(() => [
+    {
+      label: this.translateKey()('BUTTON.RELOAD_SCENES'),
+      icon: 'fa fa-sync',
+      disabled: this.reloadScenesButtonDisabled(),
+      command: () => this.reloadScenes(),
+    },
+  ]);
 
   editorHelp_display = false;
   readonly error_display = signal(false);

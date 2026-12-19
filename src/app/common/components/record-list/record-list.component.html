@@ -1,0 +1,85 @@
+<app-list-detail-layout [detailTitle]="selected()?.name ?? ''" [detailUnsaved]="unsaved()" [(detailOpen)]="detailOpen">
+  <div slot="list" class="records">
+    @for (group of groups(); track $index) {
+      @if (group.heading) {
+        <h2 class="records-heading">{{ group.heading }}</h2>
+      }
+      <ul>
+        @for (record of group.records; track record.id) {
+          <li>
+            <button
+              type="button"
+              class="record"
+              [class.record-muted]="record.muted"
+              [attr.aria-current]="(detailOpen() && record.id === selected()?.id) || null"
+              (click)="open(record.id)"
+            >
+              @if (record.status; as status) {
+                <i [class]="status.icon + ' tone-' + status.tone" role="img" [attr.aria-label]="status.text"></i>
+              }
+              <span class="record-text">
+                <span class="record-name">{{ record.name }}</span>
+                @if (record.note) {
+                  <span class="record-note">{{ record.note }}</span>
+                }
+              </span>
+              <span class="record-value">{{ record.value }}</span>
+              <i class="fas fa-chevron-right record-more"></i>
+            </button>
+          </li>
+        }
+      </ul>
+    }
+    @if (empty()) {
+      <p class="shng-empty-hint records-empty">{{ 'COMMON.NO_DATA' | translate }}</p>
+    }
+  </div>
+  <ng-container slot="detail-actions">
+    @if (selected(); as record) {
+      <ng-container *ngTemplateOutlet="header() ?? null; context: { $implicit: record.id }" />
+    }
+  </ng-container>
+  <div slot="detail" class="record-details">
+    @if (selected(); as record) {
+      @if (actions(); as actions) {
+        <div class="record-actions">
+          <ng-container *ngTemplateOutlet="actions; context: { $implicit: record.id }" />
+        </div>
+      }
+      @if (content(); as content) {
+        <ng-container *ngTemplateOutlet="content; context: { $implicit: record.id }" />
+      } @else {
+        <dl class="shng-properties">
+          @if (record.status; as status) {
+            <dt>{{ 'SYSTEM.STATE' | translate }}</dt>
+            <dd [class]="'tone-' + status.tone"><i [class]="status.icon"></i> {{ status.text }}</dd>
+          }
+          <ng-container *ngTemplateOutlet="fieldList; context: { $implicit: record.fields }" />
+        </dl>
+      }
+      @for (section of record.sections; track section.heading) {
+        <h2 class="records-heading">{{ section.heading }}</h2>
+        <dl class="shng-properties">
+          <ng-container *ngTemplateOutlet="fieldList; context: { $implicit: section.fields }" />
+        </dl>
+      }
+    }
+  </div>
+</app-list-detail-layout>
+
+<ng-template #fieldList let-fields>
+  @for (field of asFields(fields); track $index) {
+    @if (field.label) {
+      <dt>{{ field.label }}</dt>
+    }
+    <dd [class]="field.tone ? 'tone-' + field.tone : ''">
+      @if (field.href) {
+        <a [href]="field.href" target="_blank" rel="noopener">{{ field.value }}</a>
+      } @else if (field.route) {
+        <a [routerLink]="field.route">{{ field.value }}</a>
+      } @else {
+        {{ field.value }}
+      }
+    </dd>
+  }
+</ng-template>

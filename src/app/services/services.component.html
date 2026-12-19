@@ -1,17 +1,15 @@
 <div class="shngbody2">
   <div>
-    <p-tabs value="0">
+    <p-tabs [appUrlTabs]="tabs">
       <p-tablist>
-        <p-tab value="0">{{ 'SERVICES.SERVICES' | translate }}</p-tab>
-        <p-tab value="1">{{ 'SERVICES.EVAL CHECKER' | translate }}</p-tab>
-        <p-tab value="2">{{ 'SERVICES.YAML CHECKER' | translate }}</p-tab>
-        <p-tab value="3">{{ 'SERVICES.CONF TO YAML' | translate }}</p-tab>
-        <p-tab value="4">{{ 'SERVICES.CACHE_CHECKER' | translate }}</p-tab>
+        @for (tab of tabs; track tab.id) {
+          <p-tab [value]="tab.id">{{ tab.label | translate }}</p-tab>
+        }
       </p-tablist>
       <p-tabpanels>
-        <p-tabpanel value="0">
+        <p-tabpanel value="services">
           <div class="tab-content-services">
-            <table class="table table-striped shng-list-table">
+            <table class="table table-striped shng-list-table services-table">
               <thead border="0">
                 <tr class="shng_heading">
                   <th width="60" style="border: 0"></th>
@@ -214,47 +212,53 @@
                     ></button>
                   </td>
                 </tr>
-                <tr>
-                  <td class="row-icon">
-                    <img src="assets/img/knxd.svg" alt="Icon knxd" width="48" height="48" />
-                  </td>
-                  <td>{{ 'SERVICES.KNX_SUPPORT' | translate }}</td>
-                  <td>
-                    <strong>{{ serverInfo().daemon_knx | translate }}</strong>
-                  </td>
-                  <td></td>
-                </tr>
-                <tr>
-                  <td class="row-icon">
-                    <img src="assets/img/pins_and_ribbon.svg" alt="Icon 1-wire" width="48" height="48" />
-                  </td>
-                  <td>{{ 'SERVICES.OW_SUPPORT' | translate }}</td>
-                  <td>
-                    <strong>{{ serverInfo().daemon_ow | translate }}</strong>
-                  </td>
-                  <td></td>
-                </tr>
-                <tr>
-                  <td class="row-icon">
-                    <img ngSrc="assets/img/mqtt_logo.png" alt="Icon mqtt" width="48" height="48" />
-                  </td>
-                  <td>{{ 'SERVICES.MQTT_SUPPORT' | translate }}</td>
-                  <td>
-                    <strong>{{ serverInfo().daemon_mqtt | translate }}</strong>
-                  </td>
-                  <td></td>
-                </tr>
-                @if (serverInfo().daemon_node_red !== 'SERVICES.INACTIVE') {
-                  <tr>
+                @for (service of services(); track service.id) {
+                  <tr class="helper-service">
                     <td class="row-icon">
-                      <img ngSrc="assets/img/node-red.png" alt="Icon node_red" width="48" height="48" />
+                      <img [src]="serviceIcon(service.id)" alt="" width="48" height="48" />
                     </td>
-                    <td>{{ 'SERVICES.NODE_RED_SUPPORT' | translate }}</td>
+                    <td>{{ service.label | translate }}</td>
                     <td>
-                      <strong>{{ serverInfo().daemon_node_red | translate }}</strong>
+                      @switch (service.state) {
+                        @case ('running') {
+                          <strong>{{ service.detail }}</strong>
+                        }
+                        @case ('reachable') {
+                          <strong>{{
+                            (service.address ? 'SERVICES.REACHABLE_AT' : 'SERVICES.REACHABLE')
+                              | translate: { address: service.address }
+                          }}</strong>
+                        }
+                        @case ('inactive') {
+                          <strong class="service-inactive">
+                            <i class="fa fa-exclamation-triangle"></i>
+                            {{ 'SERVICES.INACTIVE' | translate }}
+                          </strong>
+                          @if (service.address) {
+                            <span>({{ service.address }})</span>
+                          }
+                        }
+                      }
                     </td>
                     <td></td>
                   </tr>
+                } @empty {
+                  @if (services() !== undefined) {
+                    <tr class="helper-services-note">
+                      <td></td>
+                      <td colspan="3">
+                        @if (services() === null) {
+                          <span class="service-inactive">
+                            <i class="fa fa-exclamation-triangle"></i>
+                            {{ 'SERVICES.HELPERS_FAILED' | translate }}
+                          </span>
+                        } @else {
+                          {{ 'SERVICES.NO_HELPERS' | translate }}
+                          <a [href]="helpUrl" target="_blank" rel="noopener">{{ 'MENU.HELP' | translate }}</a>
+                        }
+                      </td>
+                    </tr>
+                  }
                 }
                 <tr>
                   <td class="row-icon">
@@ -332,7 +336,7 @@
           Eval checker
     ------------------------------------------------------------------------------------- -->
 
-        <p-tabpanel value="1">
+        <p-tabpanel value="eval">
           <div class="tab-content-services">
             <div style="padding-top: 10px; padding-left: 10px; padding-right: 5px">
               {{ 'SERVICES.EVAL_CHECK_SOURCE' | translate }}
@@ -404,7 +408,7 @@
           YAML Syntax checker
     ------------------------------------------------------------------------------------- -->
 
-        <p-tabpanel value="2">
+        <p-tabpanel value="yaml">
           <div class="tab-content-services tab-content-editors">
             <div class="editors-toolbar" style="display: flex; padding: 10px 5px 0 10px">
               <div style="width: 50%">
@@ -419,12 +423,16 @@
                   class="float-sm-right"
                 ></button>
               </div>
-              <div style="width: 50%; padding-left: 0">
+              <div class="result-caption" style="width: 50%; padding-left: 0">
                 {{ 'SERVICES.YAML_CHECK_RESULT' | translate }}
               </div>
             </div>
             <div class="editors-pair">
-              <div class="editor-area editors-panel" style="padding-left: 10px; padding-right: 5px">
+              <div
+                class="editor-area editors-panel"
+                [attr.data-caption]="'SERVICES.YAML_CHECK_SOURCE' | translate"
+                style="padding-left: 10px; padding-right: 5px"
+              >
                 <app-code-editor
                   #codeeditor
                   [language]="'yaml'"
@@ -432,7 +440,7 @@
                   [(value)]="myTextarea"
                 ></app-code-editor>
               </div>
-              <div class="editor-area editors-panel">
+              <div class="editor-area editors-panel" [attr.data-caption]="'SERVICES.YAML_CHECK_RESULT' | translate">
                 <app-code-editor
                   #codeeditor2
                   [language]="'yaml'"
@@ -448,7 +456,7 @@
            CONF to YAML converter  (deprecated)
     ------------------------------------------------------------------------------------- -->
 
-        <p-tabpanel value="3">
+        <p-tabpanel value="converter">
           <div class="tab-content-services tab-content-editors">
             <p-message
               severity="warn"
@@ -468,12 +476,16 @@
                   class="float-sm-right"
                 ></button>
               </div>
-              <div style="width: 50%; padding-left: 0">
+              <div class="result-caption" style="width: 50%; padding-left: 0">
                 {{ 'SERVICES.YAML_CONVERTER_RESULT' | translate }}
               </div>
             </div>
             <div class="editors-pair">
-              <div class="editor-area editors-panel" style="padding-left: 10px; padding-right: 5px">
+              <div
+                class="editor-area editors-panel"
+                [attr.data-caption]="'SERVICES.YAML_CONVERTER_SOURCE' | translate"
+                style="padding-left: 10px; padding-right: 5px"
+              >
                 <app-code-editor
                   #convertercodeeditor
                   [language]="'text'"
@@ -481,7 +493,7 @@
                   [(value)]="myConverterTextarea"
                 ></app-code-editor>
               </div>
-              <div class="editor-area editors-panel">
+              <div class="editor-area editors-panel" [attr.data-caption]="'SERVICES.YAML_CONVERTER_RESULT' | translate">
                 <app-code-editor
                   #convertercodeeditor2
                   [language]="'yaml'"
@@ -497,7 +509,7 @@
           Cache Checker
     ------------------------------------------------------------------------------------- -->
 
-        <p-tabpanel value="4">
+        <p-tabpanel value="cache">
           <div class="tab-content-services-cache">
             <div class="tab-content-services-cache-header">
               <div class="tab-header" style="padding: 15px; margin-left: 5px">
@@ -510,7 +522,7 @@
           </div>
 -->
             <div class="tab-content-services-cache-content">
-              <table class="table table-striped shng-list-table" style="border: 1px solid #ccc">
+              <table class="table table-striped shng-list-table cache-table" style="border: 1px solid #ccc">
                 <thead>
                   <tr class="shng_heading">
                     <th><input [(ngModel)]="cacheAllChecked" (change)="cacheCheckAll()" type="checkbox" /></th>
@@ -541,8 +553,10 @@
                     <tr>
                       <td><input [(ngModel)]="cacheEntry.checked" type="checkbox" /></td>
                       <td>{{ cacheEntry.filename }}</td>
-                      <td>{{ cacheEntry.last_modified }}</td>
-                      <td>{{ cacheEntry.created }}</td>
+                      <td [attr.data-caption]="'SERVICES.LAST_MODIFICATION' | translate">
+                        {{ cacheEntry.last_modified }}
+                      </td>
+                      <td [attr.data-caption]="'SERVICES.CREATION_DATE' | translate">{{ cacheEntry.created }}</td>
                       <td>
                         <button
                           pButton

@@ -49,8 +49,8 @@
   <rect x="238" y="244" width="205" height="66" rx="6" fill="#EDE9FE" stroke="#C4B5FD" stroke-width="1.5"/>
   <text x="340.5" y="261" text-anchor="middle" font-size="10.5" font-weight="bold" fill="#5B21B6">StreamService (SSE)</text>
   <text x="340.5" y="277" text-anchor="middle" font-size="8.5" fill="#6D28D9">EventSource /api/stream/, PATCH subscriptions,</text>
-  <text x="340.5" y="290" text-anchor="middle" font-size="8.5" fill="#6D28D9">signals per series, reconnect backoff.</text>
-  <text x="340.5" y="303" text-anchor="middle" font-size="8.5" fill="#6D28D9">Private instance per System/ItemTree page</text>
+  <text x="340.5" y="290" text-anchor="middle" font-size="8.5" fill="#6D28D9">ref-counted item / series topics, lease,</text>
+  <text x="340.5" y="303" text-anchor="middle" font-size="8.5" fill="#6D28D9">reconnect backoff. One for the whole app</text>
   <rect x="456" y="244" width="205" height="66" rx="6" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1.5"/>
   <text x="558.5" y="261" text-anchor="middle" font-size="10.5" font-weight="bold" fill="#334155">AttributeCatalogService</text>
   <text x="558.5" y="277" text-anchor="middle" font-size="8.5" fill="#475569">Core + plugin item-attribute catalog</text>
@@ -83,5 +83,5 @@
   <rect x="20" y="540" width="860" height="62" rx="6" fill="#F3F4F6" stroke="#D1D5DB"/>
   <text x="34" y="558" font-size="9.5" font-weight="bold" fill="#374151">Reading the map</text>
   <text x="34" y="573" font-size="9" fill="#4B5563">Arrows show the usual direction (a layer uses the layers above it); AttributeCatalogService is the one infrastructure service using API services. Feature components inject the domain API services they need,</text>
-  <text x="34" y="586" font-size="9" fill="#4B5563">plus SharedService, StreamService (own provider on SystemComponent and ItemTreeComponent) or AttributeCatalogService where required.</text>
+  <text x="34" y="586" font-size="9" fill="#4B5563">plus SharedService, StreamService or AttributeCatalogService where required.</text>
 </svg>

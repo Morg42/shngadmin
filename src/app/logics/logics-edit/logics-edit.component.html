@@ -1,3 +1,336 @@
+@if (phone()) {
+  <ng-container *appHeaderActions>
+    <button
+      pButton
+      label="{{ 'BUTTON.SAVE_LOAD' | translate }}"
+      type="button"
+      [disabled]="!logicChanged()"
+      icon="fa fa-save"
+      (click)="saveLogic(true)"
+      severity="success"
+    ></button>
+    <button
+      pButton
+      type="button"
+      icon="fas fa-ellipsis-v"
+      [attr.aria-label]="'BUTTON.MORE' | translate"
+      (click)="moreMenu.toggle($event)"
+      severity="secondary"
+    ></button>
+  </ng-container>
+}
+<p-menu #moreMenu [model]="moreMenuItems()" [popup]="true" appendTo="body" />
+
+<ng-template #actions>
+  <button
+    pButton
+    class="shng-keep-label"
+    label="{{ 'BUTTON.SAVE_LOAD' | translate }}"
+    type="button"
+    [disabled]="!this.logicChanged()"
+    icon="fa fa-save"
+    (click)="saveLogic(true)"
+    severity="success"
+  ></button>
+  <button
+    pButton
+    label="{{ 'BUTTON.SAVE' | translate }}"
+    type="button"
+    [disabled]="!this.logicChanged()"
+    icon="fa fa-save"
+    (click)="saveLogic()"
+    severity="success"
+  ></button>
+  <button
+    pButton
+    label="{{ 'BUTTON.DISCARD' | translate }}"
+    type="button"
+    [disabled]="myEditFilename() === '' || !this.logicChanged()"
+    icon="fa fa-undo"
+    (click)="discardChanges()"
+    severity="secondary"
+  ></button>
+  <button
+    pButton
+    label="{{ 'BUTTON.HELP' | translate }}"
+    type="button"
+    [disabled]="false"
+    icon="fa fa-question"
+    style="margin-left: 14px"
+    (click)="editorHelp_display.set(true)"
+    severity="secondary"
+  ></button>
+  <button
+    pButton
+    label="{{ 'LOGIC_EDIT.RENAME' | translate }}"
+    type="button"
+    [disabled]="myEditFilename() === ''"
+    icon="fa fa-pen"
+    (click)="openRenameDialog()"
+    severity="secondary"
+  ></button>
+
+  @if (this.myLogicIsLoaded()) {
+    @if (logic().enabled) {
+      <button
+        pButton
+        icon="fas fa-pause"
+        name="disable"
+        title="{{ 'LOGICS.DISABLE' | translate }}"
+        severity="secondary"
+        (click)="disableLogic(logic().name)"
+      ></button>
+      <button
+        pButton
+        icon="fas fa-sync"
+        name="reload"
+        title="{{ 'LOGICS.RELOAD' | translate }}"
+        severity="secondary"
+        (click)="reloadLogic(logic().name)"
+      ></button>
+      <button
+        pButton
+        icon="fas fa-hand-pointer"
+        name="trigger"
+        title="{{ 'LOGICS.TRIGGER' | translate }}"
+        severity="secondary"
+        (click)="triggerLogic()"
+      ></button>
+    } @else {
+      <button
+        pButton
+        icon="fas fa-play"
+        name="enable"
+        title="{{ 'LOGICS.ENABLE' | translate }}"
+        severity="primary"
+        (click)="enableLogic(logic().name)"
+      ></button>
+      <button
+        pButton
+        icon="fas fa-sync"
+        name="reload"
+        title="{{ 'LOGICS.RELOAD' | translate }}"
+        severity="secondary"
+        (click)="reloadLogic(logic().name)"
+      ></button>
+      <button
+        pButton
+        icon="fas fa-hand-pointer"
+        disabled="true"
+        name="trigger"
+        title="{{ 'LOGICS.TRIGGER' | translate }}"
+        severity="secondary"
+      ></button>
+    }
+  } @else {
+    <button
+      pButton
+      icon="fas fa-play"
+      disabled="true"
+      name="enable"
+      title="{{ 'LOGICS.ENABLE' | translate }}"
+      severity="primary"
+      (click)="enableLogic(logic().name)"
+    ></button>
+    <button
+      pButton
+      icon="fas fa-sync"
+      disabled="true"
+      name="reload"
+      title="{{ 'LOGICS.RELOAD' | translate }}"
+      severity="secondary"
+      (click)="reloadLogic(logic().name)"
+    ></button>
+    <button
+      pButton
+      icon="fas fa-hand-pointer"
+      disabled="true"
+      name="trigger"
+      title="{{ 'LOGICS.TRIGGER' | translate }}"
+      severity="secondary"
+    ></button>
+  }
+</ng-template>
+
+<ng-template #descriptionField>
+  <input
+    [(ngModel)]="logic().logic_description"
+    (ngModelChange)="logicChanged.set(hasLogicChanged())"
+    type="text"
+    pInputText
+    placeholder=""
+    pInputText
+    name="description"
+    [attr.aria-label]="'LOGIC_EDIT.DESCRIPTION' | translate"
+    style="width: 100%"
+    [ngStyle]="{ width: 50 }"
+  />
+</ng-template>
+
+<ng-template #groupField>
+  <p-autoComplete
+    #groupAC
+    [(ngModel)]="logicGroupChips"
+    [suggestions]="filteredGroupNames"
+    (completeMethod)="searchGroups($event)"
+    (onSelect)="onGroupChipsChange()"
+    (onUnselect)="onGroupChipsChange()"
+    (onAdd)="onGroupChipsChange()"
+    (onFocus)="onGroupFocus()"
+    [multiple]="true"
+    [typeahead]="false"
+    [addOnBlur]="true"
+    [dropdown]="true"
+    name="group"
+    [placeholder]="logicGroupChips.length === 0 ? ('LOGIC_EDIT.GROUP_PLACEHOLDER' | translate) : ''"
+    styleClass="group-autocomplete"
+  >
+    <ng-template #selecteditem let-g>
+      <span [style.color]="allGroupNames().includes(g) ? '' : 'var(--shng-orange)'">
+        @if (!allGroupNames().includes(g)) {
+          <i class="fa fa-exclamation-triangle" style="margin-right: 3px"></i>
+        }
+        {{ g }}</span
+      >
+    </ng-template>
+  </p-autoComplete>
+</ng-template>
+
+<ng-template #cycleField>
+  <input
+    [(ngModel)]="logic().cycle"
+    (ngModelChange)="logicChanged.set(hasLogicChanged())"
+    type="number"
+    min="1"
+    max="65535"
+    pInputText
+    placeholder=""
+    pInputText
+    name="cycle"
+    [attr.aria-label]="'LOGICS.CYCLE' | translate"
+    style="width: 150px"
+    [ngStyle]="{ width: 6 }"
+  />
+</ng-template>
+
+<ng-template #crontabField>
+  <input
+    [(ngModel)]="logic().crontab"
+    (ngModelChange)="logicChanged.set(hasLogicChanged())"
+    type="text"
+    pInputText
+    placeholder=""
+    pInputText
+    name="crontab"
+    [attr.aria-label]="'LOGICS.CRONTAB' | translate"
+    style="width: 400px"
+    [ngStyle]="{ width: 50 }"
+  />
+</ng-template>
+
+<ng-template #runtimeWarnField>
+  <input
+    [(ngModel)]="logic().runtime_warn"
+    (ngModelChange)="logicChanged.set(hasLogicChanged())"
+    type="number"
+    min="0"
+    step="1"
+    pInputText
+    name="runtime_warn"
+    [attr.aria-label]="'LOGIC_EDIT.RUNTIME_WARN' | translate"
+    title="{{ 'LOGIC_EDIT.RUNTIME_WARN_HINT' | translate }}"
+    style="width: 150px"
+  />
+</ng-template>
+
+<ng-template #runtimeCancelField>
+  <input
+    [(ngModel)]="logic().runtime_cancel"
+    (ngModelChange)="logicChanged.set(hasLogicChanged())"
+    type="number"
+    min="0"
+    step="1"
+    pInputText
+    name="runtime_cancel"
+    [attr.aria-label]="'LOGIC_EDIT.RUNTIME_CANCEL' | translate"
+    title="{{ 'LOGIC_EDIT.RUNTIME_CANCEL_HINT' | translate }}"
+    style="width: 150px"
+  />
+</ng-template>
+
+<ng-template #overlapField>
+  <p-select
+    [options]="overlapOptions"
+    optionValue="value"
+    optionLabel="labelKey"
+    [(ngModel)]="logic().on_overlap"
+    (ngModelChange)="logicChanged.set(hasLogicChanged())"
+    name="on_overlap"
+    [ariaLabel]="'LOGIC_EDIT.ON_OVERLAP' | translate"
+    title="{{ 'LOGIC_EDIT.ON_OVERLAP_HINT' | translate }}"
+    [style]="{ width: '250px' }"
+  >
+    <ng-template #selectedItem let-option>{{ option.labelKey | translate }}</ng-template>
+    <ng-template #item let-option>{{ option.labelKey | translate }}</ng-template>
+  </p-select>
+</ng-template>
+
+<ng-template #watchField>
+  @if (logic().watch_item !== undefined) {
+    @for (watch_item of logic().watch_item; track watch_item) {
+      <button
+        pButton
+        label="{{ watch_item }}"
+        type="button"
+        id="{{ watch_item }}"
+        icon="fa fa-times"
+        (click)="removeItem(watch_item)"
+        severity="secondary"
+        class="float-sm-left mr-2 mb-2"
+      ></button>
+    }
+    @if (logic().watch_item.length > 0) {
+      <br style="clear: both" />
+    }
+  }
+  @if (this.wrongWatchItem()) {
+    <p-message
+      severity="error"
+      [text]="'LOGIC_EDIT.ITEM_INVALID' | translate"
+      [closable]="true"
+      (onClose)="wrongWatchItem.set(false)"
+    ></p-message>
+  }
+  <div class="watch-add">
+    <div class="watch-add-input">
+      <app-code-editor
+        #watchitems
+        [language]="'text'"
+        [lineNums]="false"
+        [foldable]="false"
+        [completionSource]="watchItemCompletionSource"
+        [allowedCharsPattern]="watchItemAllowedPattern"
+        [extraKeybindings]="watchItemExtraKeys"
+        [(value)]="myTextareaWatchItems"
+        class="watch-item-input"
+      ></app-code-editor>
+    </div>
+    <div>
+      <button pButton label="{{ 'LOGIC_EDIT.ADD_ITEM' | translate }}" severity="success" (click)="addItem()"></button>
+    </div>
+  </div>
+</ng-template>
+
+<ng-template #formField let-label="label" let-control="control" let-hint="hint">
+  <div class="form-field">
+    <div class="form-label">{{ label | translate }}</div>
+    <ng-container [ngTemplateOutlet]="control" />
+    @if (hint) {
+      <div class="form-hint">{{ hint | translate }}</div>
+    }
+  </div>
+</ng-template>
+
 <div class="shngbody">
   <div class="body-content">
     <p-tabs value="0">
@@ -27,135 +360,11 @@
                 }
                 {{ 'LOGIC_EDIT.FILENAME' | translate }}: <strong>../logics/{{ myEditFilename() }}</strong>
               </div>
-              <div class="tab-button-row-actions">
-                <button
-                  pButton
-                  label="{{ 'BUTTON.SAVE_LOAD' | translate }}"
-                  type="button"
-                  [disabled]="!this.logicChanged()"
-                  icon="fa fa-check"
-                  (click)="saveLogic(true)"
-                  severity="success"
-                ></button>
-                <button
-                  pButton
-                  label="{{ 'BUTTON.SAVE' | translate }}"
-                  type="button"
-                  [disabled]="!this.logicChanged()"
-                  icon="fa fa-check"
-                  (click)="saveLogic()"
-                  severity="success"
-                ></button>
-                <button
-                  pButton
-                  label="{{ 'BUTTON.DISCARD' | translate }}"
-                  type="button"
-                  [disabled]="myEditFilename() === '' || !this.logicChanged()"
-                  icon="fa fa-times"
-                  (click)="discardChanges()"
-                  severity="secondary"
-                ></button>
-                <button
-                  pButton
-                  label="{{ 'BUTTON.HELP' | translate }}"
-                  type="button"
-                  [disabled]="false"
-                  icon="fa fa-info"
-                  style="margin-left: 14px"
-                  (click)="editorHelp_display.set(true)"
-                  severity="secondary"
-                ></button>
-                <button
-                  pButton
-                  label="{{ 'LOGIC_EDIT.RENAME' | translate }}"
-                  type="button"
-                  [disabled]="myEditFilename() === ''"
-                  icon="fa fa-pen"
-                  (click)="openRenameDialog()"
-                  severity="secondary"
-                ></button>
-
-                @if (this.myLogicIsLoaded()) {
-                  @if (logic().enabled) {
-                    <button
-                      pButton
-                      icon="fas fa-pause"
-                      name="disable"
-                      title="{{ 'LOGICS.DISABLE' | translate }}"
-                      severity="secondary"
-                      (click)="disableLogic(logic().name)"
-                    ></button>
-                    <button
-                      pButton
-                      icon="fas fa-sync"
-                      name="reload"
-                      title="{{ 'LOGICS.RELOAD' | translate }}"
-                      severity="secondary"
-                      (click)="reloadLogic(logic().name)"
-                    ></button>
-                    <button
-                      pButton
-                      icon="fas fa-hand-pointer"
-                      name="trigger"
-                      title="{{ 'LOGICS.TRIGGER' | translate }}"
-                      severity="secondary"
-                      (click)="triggerLogic()"
-                    ></button>
-                  } @else {
-                    <button
-                      pButton
-                      icon="fas fa-play"
-                      name="enable"
-                      title="{{ 'LOGICS.ENABLE' | translate }}"
-                      severity="primary"
-                      (click)="enableLogic(logic().name)"
-                    ></button>
-                    <button
-                      pButton
-                      icon="fas fa-sync"
-                      name="reload"
-                      title="{{ 'LOGICS.RELOAD' | translate }}"
-                      severity="secondary"
-                      (click)="reloadLogic(logic().name)"
-                    ></button>
-                    <button
-                      pButton
-                      icon="fas fa-hand-pointer"
-                      disabled="true"
-                      name="trigger"
-                      title="{{ 'LOGICS.TRIGGER' | translate }}"
-                      severity="secondary"
-                    ></button>
-                  }
-                } @else {
-                  <button
-                    pButton
-                    icon="fas fa-play"
-                    disabled="true"
-                    name="enable"
-                    title="{{ 'LOGICS.ENABLE' | translate }}"
-                    severity="primary"
-                    (click)="enableLogic(logic().name)"
-                  ></button>
-                  <button
-                    pButton
-                    icon="fas fa-sync"
-                    disabled="true"
-                    name="reload"
-                    title="{{ 'LOGICS.RELOAD' | translate }}"
-                    severity="secondary"
-                    (click)="reloadLogic(logic().name)"
-                  ></button>
-                  <button
-                    pButton
-                    icon="fas fa-hand-pointer"
-                    disabled="true"
-                    name="trigger"
-                    title="{{ 'LOGICS.TRIGGER' | translate }}"
-                    severity="secondary"
-                  ></button>
-                }
-              </div>
+              @if (!phone()) {
+                <div class="tab-button-row-actions shng-toolbar">
+                  <ng-container [ngTemplateOutlet]="actions" />
+                </div>
+              }
             </div>
             <div class="tab-editor-area">
               <app-code-editor
@@ -172,424 +381,260 @@
         </p-tabpanel>
 
         <p-tabpanel value="1">
-          <div class="tab-header-parameter">
-            <div class="tab-header-parameter-title">
-              @if (logic()) {
-                {{ 'LOGIC_EDIT.LOGICNAME' | translate }}: <strong>{{ logic().name }}</strong>
-              }
-            </div>
-            <div class="tab-header-parameter-actions">
-              <button
-                pButton
-                label="{{ 'BUTTON.SAVE_LOAD' | translate }}"
-                type="button"
-                [disabled]="!this.logicChanged()"
-                icon="fa fa-check"
-                (click)="saveLogic(true)"
-                severity="success"
-              ></button>
-              <button
-                pButton
-                label="{{ 'BUTTON.SAVE' | translate }}"
-                type="button"
-                [disabled]="!this.logicChanged()"
-                icon="fa fa-check"
-                (click)="saveLogic()"
-                severity="success"
-              ></button>
-              <button
-                pButton
-                label="{{ 'BUTTON.DISCARD' | translate }}"
-                type="button"
-                [disabled]="myEditFilename() === '' || !this.logicChanged()"
-                icon="fa fa-times"
-                (click)="discardChanges()"
-                severity="secondary"
-              ></button>
-              <button
-                pButton
-                label="{{ 'BUTTON.HELP' | translate }}"
-                type="button"
-                [disabled]="false"
-                icon="fa fa-info"
-                style="margin-left: 14px"
-                (click)="editorHelp_display.set(true)"
-                severity="secondary"
-              ></button>
-
-              @if (this.myLogicIsLoaded()) {
-                @if (logic().enabled) {
-                  <button
-                    pButton
-                    icon="fas fa-pause"
-                    name="disable"
-                    title="{{ 'LOGICS.DISABLE' | translate }}"
-                    severity="secondary"
-                    (click)="disableLogic(logic().name)"
-                  ></button>
-                  <button
-                    pButton
-                    icon="fas fa-sync"
-                    name="reload"
-                    title="{{ 'LOGICS.RELOAD' | translate }}"
-                    severity="secondary"
-                    (click)="reloadLogic(logic().name)"
-                  ></button>
-                  <button
-                    pButton
-                    icon="fas fa-hand-pointer"
-                    name="trigger"
-                    title="{{ 'LOGICS.TRIGGER' | translate }}"
-                    severity="secondary"
-                    (click)="triggerLogic()"
-                  ></button>
-                } @else {
-                  <button
-                    pButton
-                    icon="fas fa-play"
-                    name="enable"
-                    title="{{ 'LOGICS.ENABLE' | translate }}"
-                    severity="primary"
-                    (click)="enableLogic(logic().name)"
-                  ></button>
-                  <button
-                    pButton
-                    icon="fas fa-sync"
-                    name="reload"
-                    title="{{ 'LOGICS.RELOAD' | translate }}"
-                    severity="secondary"
-                    (click)="reloadLogic(logic().name)"
-                  ></button>
-                  <button
-                    pButton
-                    icon="fas fa-hand-pointer"
-                    disabled="true"
-                    name="trigger"
-                    title="{{ 'LOGICS.TRIGGER' | translate }}"
-                    severity="secondary"
-                  ></button>
+          @if (!phone()) {
+            <div class="tab-header-parameter">
+              <div class="tab-header-parameter-title">
+                @if (logic()) {
+                  {{ 'LOGIC_EDIT.LOGICNAME' | translate }}: <strong>{{ logic().name }}</strong>
                 }
-              } @else {
-                <button
-                  pButton
-                  icon="fas fa-play"
-                  disabled="true"
-                  name="enable"
-                  title="{{ 'LOGICS.ENABLE' | translate }}"
-                  severity="primary"
-                  (click)="enableLogic(logic().name)"
-                ></button>
-                <button
-                  pButton
-                  icon="fas fa-sync"
-                  disabled="true"
-                  name="reload"
-                  title="{{ 'LOGICS.RELOAD' | translate }}"
-                  severity="secondary"
-                  (click)="reloadLogic(logic().name)"
-                ></button>
-                <button
-                  pButton
-                  icon="fas fa-hand-pointer"
-                  disabled="true"
-                  name="trigger"
-                  title="{{ 'LOGICS.TRIGGER' | translate }}"
-                  severity="secondary"
-                ></button>
-              }
+              </div>
+              <div class="tab-header-parameter-actions shng-toolbar">
+                <ng-container [ngTemplateOutlet]="actions" />
+              </div>
             </div>
-          </div>
+          }
           <div class="tab-content-parameter">
-            <table id="1" class="table table-striped shng-list-table">
-              <tr>
-                <td>{{ 'LOGIC_EDIT.DESCRIPTION' | translate }}</td>
-                <td colspan="3">
-                  <input
-                    [(ngModel)]="logic().logic_description"
-                    (keyup)="logicChanged.set(hasLogicChanged())"
-                    type="text"
-                    pInputText
-                    placeholder=""
-                    pInputText
-                    name="description"
-                    style="width: 100%"
-                    [ngStyle]="{ width: 50 }"
-                  />
-                </td>
-              </tr>
-              <tr>
-                <td>{{ 'LOGIC_EDIT.GROUP' | translate }}</td>
-                <td colspan="3">
-                  <p-autoComplete
-                    #groupAC
-                    [(ngModel)]="logicGroupChips"
-                    [suggestions]="filteredGroupNames"
-                    (completeMethod)="searchGroups($event)"
-                    (onSelect)="onGroupChipsChange()"
-                    (onUnselect)="onGroupChipsChange()"
-                    (onAdd)="onGroupChipsChange()"
-                    (onFocus)="onGroupFocus()"
-                    [multiple]="true"
-                    [typeahead]="false"
-                    [addOnBlur]="true"
-                    [dropdown]="true"
-                    name="group"
-                    [placeholder]="logicGroupChips.length === 0 ? ('LOGIC_EDIT.GROUP_PLACEHOLDER' | translate) : ''"
-                    styleClass="group-autocomplete"
-                  >
-                    <ng-template #selecteditem let-g>
-                      <span [style.color]="allGroupNames().includes(g) ? '' : 'var(--shng-orange)'">
-                        @if (!allGroupNames().includes(g)) {
-                          <i class="fa fa-exclamation-triangle" style="margin-right: 3px"></i>
-                        }
-                        {{ g }}</span
-                      >
-                    </ng-template>
-                  </p-autoComplete>
-                </td>
-              </tr>
-              <tr>
-                <td width="15%">{{ 'LOGIC_EDIT.STATUS' | translate }}</td>
-                @if (logic() && logic().enabled) {
-                  <td width="35%">
-                    <span style="color: var(--shng-green); vertical-align: middle" class="fas fa-play-circle"></span>
-                    {{ 'LOGIC_EDIT.ACTIVE' | translate }}
-                  </td>
+            @if (phone()) {
+              @let active = logic().enabled && myLogicIsLoaded();
+              <dl class="shng-properties">
+                <dt>{{ 'LOGIC_EDIT.STATUS' | translate }}</dt>
+                <dd class="logic-state" [class.logic-state-active]="active">
+                  <i [class]="active ? 'fas fa-play-circle' : 'fas fa-pause-circle'"></i>
+                  {{ (active ? 'LOGIC_EDIT.ACTIVE' : 'LOGIC_EDIT.INACTIVE') | translate }}
+                </dd>
+                @if (logic().last_run) {
+                  <dt>{{ 'LOGIC_EDIT.LAST_EXEC' | translate }}</dt>
+                  <dd>{{ logic().last_run }}</dd>
                 }
-                @if (logic() && !logic().enabled) {
-                  <td width="35%">
-                    <span style="color: var(--shng-red); vertical-align: middle" class="fas fa-play-circle"></span>
-                    {{ 'LOGIC_EDIT.INACTIVE' | translate }}
-                  </td>
+                @if (logic().next_exec) {
+                  <dt>{{ 'LOGIC_EDIT.NEXT_EXEC' | translate }}</dt>
+                  <dd>{{ logic().next_exec }}</dd>
                 }
-                <td width="20%"></td>
-                <td width="30%"></td>
-              </tr>
-              <tr>
-                <td>{{ 'LOGIC_EDIT.LAST_EXEC' | translate }}</td>
-                <td>
-                  @if (logic()) {
-                    {{ logic().last_run }}
-                  }
-                </td>
-                <td>{{ 'LOGIC_EDIT.NEXT_EXEC' | translate }}</td>
-                <td>
-                  @if (logic()) {
-                    {{ logic().next_exec }}
-                  }
-                </td>
-              </tr>
+              </dl>
 
-              <tr>
-                <td colspan="4"></td>
-              </tr>
-              <tr>
-                <td>
-                  <strong>{{ 'LOGIC_EDIT.PARAMETER' | translate }}</strong>
-                </td>
-                <td colspan="3">
-                  <strong>{{ 'LOGIC_EDIT.VALUE' | translate }}</strong>
-                </td>
-              </tr>
-              <tr>
-                <td>Cycle</td>
-                <td colspan="3">
-                  <input
-                    [(ngModel)]="logic().cycle"
-                    (keyup)="logicChanged.set(hasLogicChanged())"
-                    type="number"
-                    min="1"
-                    max="65535"
-                    pInputText
-                    placeholder=""
-                    pInputText
-                    name="cycle"
-                    style="width: 150px"
-                    [ngStyle]="{ width: 6 }"
-                  />
-                </td>
-              </tr>
-              <tr>
-                <td>Crontab(s)</td>
-                <td colspan="3">
-                  <input
-                    [(ngModel)]="logic().crontab"
-                    (keyup)="logicChanged.set(hasLogicChanged())"
-                    type="text"
-                    pInputText
-                    placeholder=""
-                    pInputText
-                    name="crontab"
-                    style="width: 400px"
-                    [ngStyle]="{ width: 50 }"
-                  />
-                </td>
-              </tr>
-              <tr>
-                <td>{{ 'LOGIC_EDIT.RUNTIME_WARN' | translate }}</td>
-                <td colspan="3">
-                  <input
-                    [(ngModel)]="logic().runtime_warn"
-                    (ngModelChange)="logicChanged.set(hasLogicChanged())"
-                    type="number"
-                    min="0"
-                    step="1"
-                    pInputText
-                    name="runtime_warn"
-                    title="{{ 'LOGIC_EDIT.RUNTIME_WARN_HINT' | translate }}"
-                    style="width: 150px"
-                  />
-                </td>
-              </tr>
-              <tr>
-                <td>{{ 'LOGIC_EDIT.RUNTIME_CANCEL' | translate }}</td>
-                <td colspan="3">
-                  <input
-                    [(ngModel)]="logic().runtime_cancel"
-                    (ngModelChange)="logicChanged.set(hasLogicChanged())"
-                    type="number"
-                    min="0"
-                    step="1"
-                    pInputText
-                    name="runtime_cancel"
-                    title="{{ 'LOGIC_EDIT.RUNTIME_CANCEL_HINT' | translate }}"
-                    style="width: 150px"
-                  />
-                </td>
-              </tr>
-              <tr>
-                <td>{{ 'LOGIC_EDIT.ON_OVERLAP' | translate }}</td>
-                <td colspan="3">
-                  <p-select
-                    [options]="overlapOptions"
-                    optionValue="value"
-                    optionLabel="labelKey"
-                    [(ngModel)]="logic().on_overlap"
-                    (ngModelChange)="logicChanged.set(hasLogicChanged())"
-                    name="on_overlap"
-                    title="{{ 'LOGIC_EDIT.ON_OVERLAP_HINT' | translate }}"
-                    [style]="{ width: '250px' }"
-                  >
-                    <ng-template #selectedItem let-option>{{ option.labelKey | translate }}</ng-template>
-                    <ng-template #item let-option>{{ option.labelKey | translate }}</ng-template>
-                  </p-select>
-                </td>
-              </tr>
-              <tr>
-                <td>
-                  Watch Item(s)
-                  @if (logic().watch_item !== undefined) {
-                    : {{ logic().watch_item.length }}
+              <h2 class="form-heading">{{ 'LOGIC_EDIT.SECTION_TRIGGERS' | translate }}</h2>
+              <ng-container *ngTemplateOutlet="formField; context: { label: 'LOGICS.CYCLE', control: cycleField }" />
+              <ng-container
+                *ngTemplateOutlet="formField; context: { label: 'LOGICS.CRONTAB', control: crontabField }"
+              />
+              <ng-container
+                *ngTemplateOutlet="formField; context: { label: 'LOGICS.WATCH_ITEMS', control: watchField }"
+              />
+
+              <h2 class="form-heading">{{ 'LOGIC_EDIT.SECTION_GENERAL' | translate }}</h2>
+              <ng-container
+                *ngTemplateOutlet="formField; context: { label: 'LOGIC_EDIT.DESCRIPTION', control: descriptionField }"
+              />
+              <ng-container
+                *ngTemplateOutlet="formField; context: { label: 'LOGIC_EDIT.GROUP', control: groupField }"
+              />
+              <ng-container
+                *ngTemplateOutlet="
+                  formField;
+                  context: { label: 'LOGIC_EDIT.ON_OVERLAP', control: overlapField, hint: 'LOGIC_EDIT.ON_OVERLAP_HINT' }
+                "
+              />
+              <ng-container
+                *ngTemplateOutlet="
+                  formField;
+                  context: {
+                    label: 'LOGIC_EDIT.RUNTIME_WARN',
+                    control: runtimeWarnField,
+                    hint: 'LOGIC_EDIT.RUNTIME_WARN_HINT',
                   }
-                </td>
-                <td colspan="3">
-                  @if (logic().watch_item !== undefined) {
-                    @for (watch_item of logic().watch_item; track watch_item) {
-                      <button
-                        pButton
-                        label="{{ watch_item }}"
-                        type="button"
-                        id="{{ watch_item }}"
-                        icon="fa fa-times"
-                        (click)="removeItem(watch_item)"
-                        severity="secondary"
-                        class="float-sm-left mr-2 mb-2"
-                      ></button>
+                "
+              />
+              <ng-container
+                *ngTemplateOutlet="
+                  formField;
+                  context: {
+                    label: 'LOGIC_EDIT.RUNTIME_CANCEL',
+                    control: runtimeCancelField,
+                    hint: 'LOGIC_EDIT.RUNTIME_CANCEL_HINT',
+                  }
+                "
+              />
+
+              @if (parameters().length > 0) {
+                <h2 class="form-heading">{{ 'LOGIC_EDIT.PLUGIN_SPECIFIC' | translate }}</h2>
+                <app-record-list class="plugin-parameters" [groups]="parameterGroups()">
+                  <ng-template #recordHeader>
+                    <button
+                      pButton
+                      type="button"
+                      icon="fa fa-save"
+                      label="{{ 'BUTTON.SAVE_LOAD' | translate }}"
+                      [disabled]="!logicChanged()"
+                      (click)="saveLogic(true)"
+                      severity="success"
+                    ></button>
+                  </ng-template>
+                  <ng-template #recordContent let-name>
+                    @if (parameterOf(name); as parameter) {
+                      <div class="parameter-page">
+                        <app-dynamic-field [row]="parameter" [col]="valueColumn" (changed)="onParameterChanged()" />
+                        <p class="parameter-description">{{ parameter['desc'] }}</p>
+                        <p class="form-hint">{{ 'LOGIC_EDIT.TYPE' | translate }}: {{ parameter.type }}</p>
+                      </div>
                     }
-                    @if (logic().watch_item.length > 0) {
-                      <br style="clear: both" />
-                    }
-                  }
-                  @if (this.wrongWatchItem()) {
-                    <p-message
-                      severity="error"
-                      [text]="'LOGIC_EDIT.ITEM_INVALID' | translate"
-                      [closable]="true"
-                      (onClose)="wrongWatchItem.set(false)"
-                    ></p-message>
-                  }
-                  <div>
-                    <div style="float: left">
-                      <app-code-editor
-                        #watchitems
-                        [language]="'text'"
-                        [lineNums]="false"
-                        [foldable]="false"
-                        [completionSource]="watchItemCompletionSource"
-                        [allowedCharsPattern]="watchItemAllowedPattern"
-                        [extraKeybindings]="watchItemExtraKeys"
-                        [(value)]="myTextareaWatchItems"
-                        style="height: 40px; width: 50vw"
-                      ></app-code-editor>
-                    </div>
-                    <div style="float: left" class="ml-2">
-                      <button
-                        pButton
-                        label="{{ 'LOGIC_EDIT.ADD_ITEM' | translate }}"
-                        severity="success"
-                        (click)="addItem()"
-                      ></button>
-                    </div>
-                    <br style="clear: both" />
-                  </div>
-                </td>
-              </tr>
-            </table>
-
-            <div style="margin-left: 10px; padding-top: 20px; padding-bottom: 10px">
-              <strong>{{ 'LOGIC_EDIT.PLUGIN_SPECIFIC' | translate }}</strong>
-            </div>
-
-            <p-table
-              [columns]="parameter_cols()"
-              [value]="parameters()"
-              selectionMode="single"
-              styleClass="shng-outer-sticky-head"
-            >
-              <ng-template pTemplate="header" let-columns>
+                  </ng-template>
+                </app-record-list>
+              }
+            } @else {
+              <table id="1" class="table table-striped shng-list-table">
                 <tr>
-                  @for (col of columns; track col.field) {
-                    <th [pSortableColumn]="col.field" [ngStyle]="{ width: col.width }">
-                      {{ col.header | translate }}
-                      @if (col.field !== '') {
-                        <p-sortIcon
-                          [field]="col.field"
-                          ariaLabel="Activate to sort"
-                          ariaLabelDesc="Activate to sort in descending order"
-                          ariaLabelAsc="Activate to sort in ascending order"
-                        ></p-sortIcon>
-                      }
-                    </th>
-                  }
+                  <td>{{ 'LOGIC_EDIT.DESCRIPTION' | translate }}</td>
+                  <td colspan="3">
+                    <ng-container [ngTemplateOutlet]="descriptionField" />
+                  </td>
                 </tr>
-              </ng-template>
-              <ng-template pTemplate="body" let-rowData let-columns="columns">
                 <tr>
-                  @for (col of columns; track col.field) {
-                    <td>
-                      @if (col.field === 'value') {
-                        <app-dynamic-field
-                          [row]="rowData"
-                          [col]="col"
-                          (changed)="logicChanged.set(hasLogicChanged())"
-                        ></app-dynamic-field>
-                      }
-
-                      @if (col.field !== 'value') {
-                        @if (col.field !== 'desc') {
-                          {{ rowData[col.field] }}
-                        }
-                        @if (col.field === 'desc') {
-                          @for (bl of rowData[col.field].split('\n'); track $index) {
-                            {{ bl }}<br />
-                          }
-                        }
-                      }
+                  <td>{{ 'LOGIC_EDIT.GROUP' | translate }}</td>
+                  <td colspan="3">
+                    <ng-container [ngTemplateOutlet]="groupField" />
+                  </td>
+                </tr>
+                <tr>
+                  <td width="15%">{{ 'LOGIC_EDIT.STATUS' | translate }}</td>
+                  @if (logic() && logic().enabled) {
+                    <td width="35%">
+                      <span style="color: var(--shng-green); vertical-align: middle" class="fas fa-play-circle"></span>
+                      {{ 'LOGIC_EDIT.ACTIVE' | translate }}
                     </td>
                   }
+                  @if (logic() && !logic().enabled) {
+                    <td width="35%">
+                      <span style="color: var(--shng-red); vertical-align: middle" class="fas fa-play-circle"></span>
+                      {{ 'LOGIC_EDIT.INACTIVE' | translate }}
+                    </td>
+                  }
+                  <td width="20%"></td>
+                  <td width="30%"></td>
                 </tr>
-              </ng-template>
-            </p-table>
+                <tr>
+                  <td>{{ 'LOGIC_EDIT.LAST_EXEC' | translate }}</td>
+                  <td>
+                    @if (logic()) {
+                      {{ logic().last_run }}
+                    }
+                  </td>
+                  <td>{{ 'LOGIC_EDIT.NEXT_EXEC' | translate }}</td>
+                  <td>
+                    @if (logic()) {
+                      {{ logic().next_exec }}
+                    }
+                  </td>
+                </tr>
+
+                <tr>
+                  <td colspan="4"></td>
+                </tr>
+                <tr class="column-titles">
+                  <td>
+                    <strong>{{ 'LOGIC_EDIT.PARAMETER' | translate }}</strong>
+                  </td>
+                  <td colspan="3">
+                    <strong>{{ 'LOGIC_EDIT.VALUE' | translate }}</strong>
+                  </td>
+                </tr>
+                <tr>
+                  <td>Cycle</td>
+                  <td colspan="3">
+                    <ng-container [ngTemplateOutlet]="cycleField" />
+                  </td>
+                </tr>
+                <tr>
+                  <td>Crontab(s)</td>
+                  <td colspan="3">
+                    <ng-container [ngTemplateOutlet]="crontabField" />
+                  </td>
+                </tr>
+                <tr>
+                  <td>{{ 'LOGIC_EDIT.RUNTIME_WARN' | translate }}</td>
+                  <td colspan="3">
+                    <ng-container [ngTemplateOutlet]="runtimeWarnField" />
+                  </td>
+                </tr>
+                <tr>
+                  <td>{{ 'LOGIC_EDIT.RUNTIME_CANCEL' | translate }}</td>
+                  <td colspan="3">
+                    <ng-container [ngTemplateOutlet]="runtimeCancelField" />
+                  </td>
+                </tr>
+                <tr>
+                  <td>{{ 'LOGIC_EDIT.ON_OVERLAP' | translate }}</td>
+                  <td colspan="3">
+                    <ng-container [ngTemplateOutlet]="overlapField" />
+                  </td>
+                </tr>
+                <tr>
+                  <td>
+                    Watch Item(s)
+                    @if (logic().watch_item !== undefined) {
+                      : {{ logic().watch_item.length }}
+                    }
+                  </td>
+                  <td colspan="3">
+                    <ng-container [ngTemplateOutlet]="watchField" />
+                  </td>
+                </tr>
+              </table>
+
+              <div style="margin-left: 10px; padding-top: 20px; padding-bottom: 10px">
+                <strong>{{ 'LOGIC_EDIT.PLUGIN_SPECIFIC' | translate }}</strong>
+              </div>
+
+              <p-table
+                [columns]="parameter_cols()"
+                [value]="parameters()"
+                selectionMode="single"
+                styleClass="shng-outer-sticky-head shng-parameters"
+              >
+                <ng-template pTemplate="header" let-columns>
+                  <tr>
+                    @for (col of columns; track col.field) {
+                      <th [pSortableColumn]="col.field" [ngStyle]="{ width: col.width }">
+                        {{ col.header | translate }}
+                        @if (col.field !== '') {
+                          <p-sortIcon
+                            [field]="col.field"
+                            ariaLabel="Activate to sort"
+                            ariaLabelDesc="Activate to sort in descending order"
+                            ariaLabelAsc="Activate to sort in ascending order"
+                          ></p-sortIcon>
+                        }
+                      </th>
+                    }
+                  </tr>
+                </ng-template>
+                <ng-template pTemplate="body" let-rowData let-columns="columns">
+                  <tr>
+                    @for (col of columns; track col.field) {
+                      <td>
+                        @if (col.field === 'value') {
+                          <app-dynamic-field
+                            [row]="rowData"
+                            [col]="col"
+                            (changed)="onParameterChanged()"
+                          ></app-dynamic-field>
+                        }
+
+                        @if (col.field !== 'value') {
+                          @if (col.field !== 'desc') {
+                            {{ rowData[col.field] }}
+                          }
+                          @if (col.field === 'desc') {
+                            @for (bl of rowData[col.field].split('\n'); track $index) {
+                              {{ bl }}<br />
+                            }
+                          }
+                        }
+                      </td>
+                    }
+                  </tr>
+                </ng-template>
+              </p-table>
+            }
           </div>
         </p-tabpanel>
       </p-tabpanels>
@@ -600,7 +645,15 @@
 <!--
     -- Display help dialog
   -->
-<p-dialog header="" [(visible)]="editorHelp_display" [closable]="true" [modal]="true" dynamic="true" blockScroll="true">
+<p-dialog
+  fullScreenOnPhone
+  header=""
+  [(visible)]="editorHelp_display"
+  [closable]="true"
+  [modal]="true"
+  dynamic="true"
+  blockScroll="true"
+>
   <ng-template pTemplate="header">
     {{ 'HELP.EDITOR-KEYS' | translate }}
   </ng-template>
@@ -676,6 +729,7 @@
       pButton
       type="button"
       (click)="editorHelp_display.set(false)"
+      class="shng-cancel"
       label="{{ 'BUTTON.CLOSE' | translate }}"
       severity="success"
     ></button>
@@ -686,6 +740,7 @@
     -- Display help dialog
   -->
 <p-dialog
+  fullScreenOnPhone
   header=""
   [(visible)]="parameterHelp_display"
   [closable]="true"
@@ -741,6 +796,7 @@
       pButton
       type="button"
       (click)="parameterHelp_display = false"
+      class="shng-cancel"
       label="{{ 'BUTTON.CLOSE' | translate }}"
       severity="success"
     ></button>

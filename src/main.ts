@@ -6,7 +6,7 @@ import {
   provideZonelessChangeDetection,
 } from '@angular/core';
 
-import { DOCUMENT } from '@angular/common';
+import { DOCUMENT, LocationStrategy } from '@angular/common';
 import {
   HttpClient,
   provideHttpClient,
@@ -33,8 +33,8 @@ import { appRoutes } from './app/app.routes';
 import { getBaseUrl, jwtOptionsFactory } from './app/bootstrap.utils';
 import { authErrorInterceptor } from './app/common/interceptors/auth-error.interceptor';
 import { connectivityInterceptor } from './app/common/interceptors/connectivity.interceptor';
+import { PaneLocationStrategy } from './app/common/services/pane-location-strategy';
 import { ServerApiService } from './app/common/services/server-api.service';
-import { StreamService } from './app/common/services/stream.service';
 import { suppressBrowserTypeaheadOnSelect } from './app/common/utils/select-typeahead';
 import { environment } from './environments/environment';
 
@@ -201,6 +201,7 @@ if (environment.production) {
 bootstrapApplication(AppComponent, {
   providers: [
     provideZonelessChangeDetection(),
+    { provide: LocationStrategy, useExisting: PaneLocationStrategy },
     provideRouter(
       appRoutes,
       withPreloading(PreloadAllModules), // preload all lazy chunks after initial navigation
@@ -256,7 +257,6 @@ bootstrapApplication(AppComponent, {
       multi: true,
     },
     MessageService,
-    StreamService,
     TranslateService,
     provideAnimationsAsync(),
     provideHttpClient(

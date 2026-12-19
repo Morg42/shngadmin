@@ -1,0 +1,364 @@
+<div class="card-body p-1" style="position: relative">
+  <div class="card-text" style="">
+    <div id="cardOverlay" class="cardOverlay" style="position: relative; top: 45%; left: 45%">
+      <span id="reload-element" class="fas fa-sync fa-4x"></span>
+    </div>
+    <div id="tree_detail" class="data-container refresh-data pre-scrollable" style="overflow-x: auto">
+      @if (loaded() === false) {
+        <span> {{ 'ITEMS.CHOOSE ITEM IN TREE' | translate }}<br /> </span>
+      }
+
+      @if (loaded()) {
+        <table class="table table-striped table-hover shng-list-table shng-static-head item-details-table">
+          <thead>
+            <tr class="shng_heading">
+              <th class="py-1" style="width: 235px">{{ 'ITEMS.ATTRIBUTE' | translate }}</th>
+              <th class="py-1">{{ 'ITEMS.VALUE' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="py-1">{{ 'ITEMS.PATH' | translate }}</td>
+              <td class="py-1">{{ details().path }}</td>
+            </tr>
+            <tr>
+              <td class="py-1">{{ 'ITEMS.NAME' | translate }}</td>
+              <td class="py-1">{{ details().name }}</td>
+            </tr>
+            <tr>
+              <td class="py-1">{{ 'ITEMS.TYPE' | translate }}</td>
+              <td class="py-1">{{ details().type }}</td>
+            </tr>
+            @if (details().description !== undefined && details().description !== '') {
+              <tr>
+                <td class="py-1">{{ 'ITEMS.DESCRIPTION' | translate }}</td>
+                <td class="py-1">{{ details().description }}</td>
+              </tr>
+            }
+            @if (details().remark !== undefined && details().remark !== '') {
+              <tr>
+                <td class="py-1">{{ 'ITEMS.REMARK' | translate }}</td>
+                <td class="py-1">{{ details().remark }}</td>
+              </tr>
+            }
+            @if (details().struct !== undefined) {
+              <tr>
+                <td class="py-1">{{ 'ITEMS.STRUCT' | translate }}</td>
+                <td class="py-1">{{ details().struct }}</td>
+              </tr>
+            }
+            <tr>
+              <td class="py-1">{{ 'ITEMS.VALUE' | translate }}</td>
+              <td class="py-1">
+                @switch (details().type) {
+                  @case ('bool') {
+                    <p-toggleSwitch
+                      [ngModel]="details().value"
+                      (ngModelChange)="details().value = $event"
+                      (onChange)="updateValue(details().path, details().value, details().type, details().value)"
+                    >
+                    </p-toggleSwitch>
+                  }
+                  @case (
+                    details().type === 'str' ||
+                    details().type === 'list' ||
+                    details().type === 'dict' ||
+                    details().type === 'foo'
+                      ? details().type
+                      : ''
+                  ) {
+                    <textarea
+                      pTextarea
+                      [autoResize]="true"
+                      type="text"
+                      class="form-control item-value-textarea"
+                      style="resize: none; font-family: var(--font-family-base) !important"
+                      #item_value
+                      (blur)="updateValue(details().path, item_value, details().type, details().value)"
+                      id="item_value"
+                      >{{ details().value }}</textarea
+                    >
+                  }
+                  @case (details().type === 'num' || details().type === 'scene' ? details().type : '') {
+                    <input
+                      type="text"
+                      class="form-control"
+                      #item_value
+                      (blur)="updateValue(details().path, item_value, details().type, details().value)"
+                      id="item_value"
+                      value="{{ details().value }}"
+                    />
+                  }
+                  @default {
+                    {{ details().value }}
+                  }
+                }
+              </td>
+            </tr>
+
+            <tr></tr>
+            <tr class="shng_heading">
+              <th class="py-1" colspan="2" style="height: 45px; vertical-align: bottom">
+                {{ 'ITEMS.UPDATE INFORMATION' | translate }}:
+              </th>
+            </tr>
+
+            <tr>
+              <td class="py-1">{{ 'ITEMS.LAST UPDATE' | translate }}</td>
+              <td class="py-1">{{ shared.displayDateTime(details().last_update) }}</td>
+            </tr>
+            <tr>
+              <td class="py-1">{{ 'ITEMS.LAST CHANGE' | translate }}</td>
+              <td class="py-1">{{ shared.displayDateTime(details().last_change) }}</td>
+            </tr>
+            <tr>
+              <td class="py-1">{{ 'ITEMS.UPDATE AGE' | translate }}</td>
+              <td class="py-1">{{ updateAge() }}</td>
+            </tr>
+            <tr>
+              <td class="py-1">{{ 'ITEMS.CHANGE AGE' | translate }}</td>
+              <td class="py-1">{{ changeAge() }}</td>
+            </tr>
+            <tr>
+              <td class="py-1">{{ 'ITEMS.UPDATE BY' | translate }}</td>
+              <td class="py-1">{{ details().updated_by }}</td>
+            </tr>
+            <tr>
+              <td class="py-1">{{ 'ITEMS.CHANGE BY' | translate }}</td>
+              <td class="py-1">{{ details().changed_by }}</td>
+            </tr>
+            <tr>
+              <td class="py-1">{{ 'ITEMS.LAST VALUE' | translate }}</td>
+              <td class="py-1">{{ details().last_value }}</td>
+            </tr>
+
+            <tr>
+              <td class="py-1">{{ 'ITEMS.PREVIOUS UPDATE' | translate }}</td>
+              <td class="py-1">{{ shared.displayDateTime(details().previous_update) }}</td>
+            </tr>
+            <tr>
+              <td class="py-1">{{ 'ITEMS.PREVIOUS CHANGE' | translate }}</td>
+              <td class="py-1">{{ shared.displayDateTime(details().previous_change) }}</td>
+            </tr>
+            <tr>
+              <td class="py-1">{{ 'ITEMS.PREVIOUS UPDATE AGE' | translate }}</td>
+              <td class="py-1">{{ previousUpdateAge() }}</td>
+            </tr>
+            <tr>
+              <td class="py-1">{{ 'ITEMS.PREVIOUS CHANGE AGE' | translate }}</td>
+              <td class="py-1">{{ previousChangeAge() }}</td>
+            </tr>
+            <tr>
+              <td class="py-1">{{ 'ITEMS.PREVIOUS UPDATE BY' | translate }}</td>
+              <td class="py-1">{{ details().previous_update_by }}</td>
+            </tr>
+            <tr>
+              <td class="py-1">{{ 'ITEMS.PREVIOUS CHANGE BY' | translate }}</td>
+              <td class="py-1">{{ details().previous_change_by }}</td>
+            </tr>
+            <tr>
+              <td class="py-1">{{ 'ITEMS.PREVIOUS VALUE' | translate }}</td>
+              <td class="py-1">{{ details().previous_value }}</td>
+            </tr>
+
+            <tr class="shng_heading">
+              <th class="py-1" colspan="2" style="height: 45px; vertical-align: bottom">
+                {{ 'ITEMS.EVALUATION AND TRIGGER' | translate }}:
+              </th>
+            </tr>
+            <tr>
+              <td class="py-1">{{ 'cache' | translate }}</td>
+              <td class="py-1">{{ details().cache }}</td>
+            </tr>
+            <tr>
+              <td class="py-1">{{ 'enforce_updates' | translate }}</td>
+              <td class="py-1">{{ details().enforce_updates }}</td>
+            </tr>
+            <tr>
+              <td class="py-1">{{ 'enforce_change' | translate }}</td>
+              <td class="py-1">{{ details().enforce_change }}</td>
+            </tr>
+
+            @if (details().trigger_condition !== undefined && details().trigger_condition !== '-') {
+              <tr>
+                <td class="py-1">{{ 'trigger_condition' | translate }}</td>
+                <td class="py-1">{{ details().trigger_condition }}</td>
+              </tr>
+              <tr>
+                <td class="py-1">{{ 'trigger_condition raw' | translate }}</td>
+                <td class="py-1">{{ details().trigger_condition_raw }}</td>
+              </tr>
+            }
+
+            <tr>
+              <td class="py-1">{{ 'eval' | translate }}</td>
+              <td class="py-1">{{ details().eval }}</td>
+            </tr>
+            <tr>
+              <td class="py-1">{{ 'eval_trigger' | translate }}</td>
+              <td class="py-1">{{ details().trigger }}</td>
+            </tr>
+
+            @if (details().hysteresis_input !== undefined && details().hysteresis_input !== '-') {
+              <tr>
+                <td class="py-1">{{ 'hysteresis_input' | translate }}</td>
+                <td class="py-1">{{ details().hysteresis_input }}</td>
+              </tr>
+              <tr>
+                <td class="py-1">{{ 'hysteresis_upper_threshold' | translate }}</td>
+                <td class="py-1">{{ details().hysteresis_upper_threshold }}</td>
+              </tr>
+              <tr>
+                <td class="py-1">{{ 'hysteresis_lower_threshold' | translate }}</td>
+                <td class="py-1">{{ details().hysteresis_lower_threshold }}</td>
+              </tr>
+            }
+
+            <tr>
+              <td class="py-1">{{ 'on_update' | translate }}</td>
+              <td class="py-1">{{ details().on_update }}</td>
+            </tr>
+            <tr>
+              <td class="py-1">{{ 'on_change' | translate }}</td>
+              <td class="py-1">{{ details().on_change }}</td>
+            </tr>
+
+            @if (details().log_change !== undefined && details().log_change !== '-') {
+              <tr>
+                <td class="py-1">{{ 'log_change' | translate }}</td>
+                <td class="py-1">{{ details().log_change }}</td>
+              </tr>
+              <tr>
+                <td class="py-1">{{ 'log_level' | translate }}</td>
+                <td class="py-1">{{ details().log_level }}</td>
+              </tr>
+              <tr>
+                <td class="py-1">{{ 'log_text' | translate }}</td>
+                <td class="py-1">{{ details().log_text }}</td>
+              </tr>
+              <tr>
+                <td class="py-1">{{ 'log_mapping' | translate }}</td>
+                <td class="py-1">{{ details().log_mapping }}</td>
+              </tr>
+              <tr>
+                <td class="py-1">{{ 'log_rules' | translate }}</td>
+                <td class="py-1">{{ details().log_rules }}</td>
+              </tr>
+            }
+
+            <tr>
+              <td class="py-1">{{ 'cycle' | translate }}</td>
+              <td class="py-1">{{ details().cycle }}</td>
+            </tr>
+            <tr>
+              <td class="py-1">{{ 'crontab' | translate }}</td>
+              <td class="py-1">{{ details().crontab }}</td>
+            </tr>
+            <tr>
+              <td class="py-1">{{ 'autotimer' | translate }}</td>
+              <td class="py-1">{{ details().autotimer }}</td>
+            </tr>
+
+            @if (details().threshold !== undefined && details().threshold !== '-') {
+              <tr>
+                <td class="py-1">{{ 'threshold' | translate }}</td>
+                <td class="py-1">{{ details().threshold }}</td>
+              </tr>
+              @if (details().threshold_crossed !== undefined) {
+                <tr>
+                  <td class="py-1">{{ 'threshold crossed' | translate }}</td>
+                  <td class="py-1">{{ details().threshold_crossed }}</td>
+                </tr>
+              }
+            }
+
+            @if (JSON.stringify(details().config) !== '{}') {
+              <tr class="shng_heading">
+                <th class="py-1" colspan="2" style="height: 45px; vertical-align: bottom">
+                  {{ 'ITEMS.PLUGIN SPECIFIC CONFIGURATION' | translate }}:
+                </th>
+              </tr>
+              @for (key of Object.keys(details().config); track key) {
+                <tr>
+                  <td class="py-1">{{ key }}</td>
+                  <td class="py-1">{{ details().config[key] }}</td>
+                </tr>
+              }
+            }
+
+            @if (details().logics && details().logics.length > 0) {
+              <tr class="shng_heading">
+                <th class="py-1" colspan="2" style="height: 45px; vertical-align: bottom">
+                  {{ 'ITEMS.CONNECTED LOGICS' | translate }}:
+                </th>
+              </tr>
+              @for (logic of details().logics; track logic.name) {
+                <tr>
+                  <td class="py-1">
+                    <a class="text-shng" [routerLink]="['/logics/edit', logic.name]">{{ logic.name }}</a>
+                  </td>
+                  <td class="py-1">{{ logic.description }}</td>
+                </tr>
+              }
+            }
+
+            @if (details().triggers && details().triggers.length > 0) {
+              <tr class="shng_heading">
+                <th class="py-1" colspan="2" style="height: 45px; vertical-align: bottom">
+                  {{ 'ITEMS.CONNECTED TRIGGERS' | translate }}:
+                </th>
+              </tr>
+              @for (trigger of details().triggers; track $index) {
+                <tr>
+                  <td class="py-1" colspan="2">{{ trigger }}</td>
+                </tr>
+              }
+            }
+
+            @if (details().filename !== 'None') {
+              <tr>
+                <td class="py-1" style="height: 45px; vertical-align: bottom">
+                  {{ 'ITEMS.DEFINED IN' | translate }}
+                </td>
+                <td class="py-1" style="height: 45px; vertical-align: bottom">
+                  <a class="text-shng" [routerLink]="['/items/config']" [queryParams]="{ file: details().filename }">{{
+                    definedInFilename
+                  }}</a>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    </div>
+  </div>
+</div>
+
+<!------------------------------------------>
+<!--   Modal dialog with details   -->
+<!------------------------------------------>
+
+<p-dialog
+  header="{{ 'Ungültiger Wert' | translate }}"
+  [(visible)]="showItemAlert"
+  [modal]="true"
+  [style]="{ width: '900px', minWidth: '400px' }"
+  [baseZIndex]="10000"
+>
+  @if (enteredValue) {
+    <p>{{ alertText }}</p>
+    <p></p>
+    <a [translate]="'Eingegebener Wert'"></a>: '{{ enteredValue.value }}'
+  }
+  <ng-template #footer>
+    <button
+      pButton
+      type="button"
+      tabindex="1"
+      data-dialog-focus
+      severity="primary"
+      label="{{ 'BUTTON.CLOSE' | translate }}"
+      (click)="closeAlert(details().value)"
+    ></button>
+  </ng-template>
+</p-dialog>

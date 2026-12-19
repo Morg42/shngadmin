@@ -4,6 +4,8 @@
 <p-dialog
   header="{{ 'ITEMS.NEW ITEM' | translate }}"
   [(visible)]="visible"
+  fullScreenOnPhone
+  [formValue]="formValue"
   [modal]="true"
   [style]="{ width: '700px', minWidth: '400px', height: '780px' }"
   [baseZIndex]="10000"
@@ -151,6 +153,7 @@
       pButton
       type="button"
       severity="secondary"
+      class="shng-cancel"
       label="{{ 'BUTTON.ABORT' | translate }}"
       (click)="visible.set(false)"
     ></button>

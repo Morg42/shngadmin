@@ -33,7 +33,12 @@ input::-webkit-inner-spin-button {
   color-scheme: light;
 
   /* Layout */
-  --navbar-height: 60px;
+  --navbar-bar-height: 55px; /* the visible menu bar */
+  --hamburger-width: 48px;
+  --navbar-gap: 5px; /* space between menu bar and page body */
+  --navbar-height: calc(
+    var(--navbar-bar-height) + var(--navbar-gap)
+  ); /* top offset of every page body */
   --tab-height: 41px;
   --page-padding: 18px; /* outer spacing: left / bottom / right of every page body */
   --grid-gutter: var(
@@ -114,7 +119,6 @@ body {
   line-height: var(--line-height-base);
   color: var(--text-primary);
   background-color: var(--shng-page-bg);
-  min-width: 600px; /* prevent layout collapse on narrow viewports; viewport scrollbar handles the rest */
   overflow-x: auto; /* show horizontal scrollbar when content exceeds viewport width */
 }
 
@@ -238,6 +242,30 @@ dl {
   border: 1px solid var(--shng-border);
   border-top: 0;
   overflow: auto;
+}
+
+/* Filter of a list, in its page header */
+.list-filter {
+  position: relative;
+  display: inline-block;
+  margin-left: auto;
+}
+
+.list-filter-input {
+  width: 220px;
+  padding-right: 2rem;
+}
+
+@media (max-width: 600px) {
+  .shng-page-header {
+    padding: 8px var(--page-padding);
+  }
+  .list-filter {
+    flex: 1;
+  }
+  .list-filter-input {
+    width: 100%;
+  }
 }
 
 textarea {
@@ -731,7 +759,7 @@ a.text-shng:hover {
   display: none;
 }
 .p-tree-node-toggle-button::before {
-  content: '▶';
+  content: '▶\FE0E'; /* text form, iOS shows an emoji otherwise */
   font-family: Arial, sans-serif;
   font-size: 0.6em;
   line-height: 1;
@@ -774,7 +802,7 @@ a.text-shng:hover {
   background-color: rgba(0, 0, 0, 0.09) !important;
 }
 .p-accordionheader::before {
-  content: '▶';
+  content: '▶\FE0E'; /* text form, iOS shows an emoji otherwise */
   font-family: Arial, sans-serif;
   font-size: 0.6em;
   line-height: 1;
@@ -884,6 +912,20 @@ a.text-shng:hover {
 }
 .item-tree .p-tree-node-toggle-button {
   height: 1.1em !important;
+}
+/* Phones: 5px between rows do not react to taps; they are part of ItemTreeComponent.treeRowHeight */
+@media (max-width: 600px) {
+  .item-tree .p-tree-root-children {
+    gap: 0;
+  }
+  .item-tree .p-tree-node-content {
+    height: calc(100% - 5px);
+    position: relative;
+    top: 2.5px;
+  }
+  .item-tree .p-tree-node-toggle-button {
+    height: 100% !important;
+  }
 }
 
 /* Items view "more actions" (⋮) menu — flags the Delete entry the same red
@@ -1126,24 +1168,277 @@ a.text-shng:hover {
 }
 
 /* ================================================================
-   Responsive scaling for small viewports
-   Reducing the :root font-size shrinks every rem-based measurement
-   (font sizes, spacing, button padding, component sizes) proportionally.
-   Fixed-px layout variables (navbar height, page padding) are also
-   reduced so the frame takes less vertical/horizontal space.
+   Breakpoints (media queries cannot read CSS variables, so the values
+   are repeated in the component styles):
+     1280px  compact menu bar   (top-navigation)
+      980px  drawer instead of menu bar, narrower page padding
+      600px  phone: side-by-side columns stack
    ================================================================ */
-@media (max-width: 900px) {
+@media (max-width: 980px) {
   :root {
-    font-size: 14px;
-    --navbar-height: 52px;
-    --page-padding: 14px;
+    --page-padding: 10px;
   }
 }
 
-@media (max-width: 800px) {
-  :root {
-    font-size: 12px;
-    --navbar-height: 46px;
-    --page-padding: 10px;
+/* Phone toolbars: the buttons of a .shng-toolbar show only their icon. The label
+   is hidden visually, not removed, so it stays the button's accessible name.
+   Opt out with .shng-keep-label on the button. */
+@media (max-width: 600px) {
+  .shng-toolbar .p-button {
+    min-width: 44px;
+    min-height: 44px;
   }
+  .shng-toolbar .p-button:not(.shng-keep-label):has(> .p-button-icon) {
+    gap: 0;
+  }
+  .shng-toolbar .p-button:not(.shng-keep-label) > .p-button-icon ~ .p-button-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* Dialogs on phones. !important: the dialogs set their size as inline style. */
+@media (max-width: 600px) {
+  .p-dialog {
+    min-width: 0 !important;
+    max-width: calc(100vw - 2 * var(--page-padding));
+  }
+
+  /* Only the part that the keyboard leaves free, see ViewportService */
+  .p-dialog-mask {
+    top: var(--visible-top, 0) !important;
+    height: var(--visible-height, 100%) !important;
+  }
+
+  /* Dialog that is a screen of its own, see DialogPaneDirective. Its footer is
+     part of the header row; .shng-cancel marks buttons that the back arrow replaces. */
+  .p-dialog.shng-pane-dialog {
+    display: grid !important;
+    grid-template: 'header footer' auto 'content content' minmax(0, 1fr) / minmax(0, 1fr) auto;
+    width: 100vw !important;
+    max-width: none;
+    height: 100% !important;
+    max-height: none !important;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    /* Covers the page between the form and the keyboard, whose edge is see-through */
+    box-shadow: 0 var(--visible-height, 0) 0 0 var(--p-dialog-background) !important;
+  }
+  .shng-pane-dialog .p-dialog-header {
+    flex-direction: row-reverse;
+    justify-content: flex-end;
+    grid-area: header;
+    min-width: 0;
+    gap: 6px;
+    padding: 6px;
+  }
+  .shng-pane-dialog .p-dialog-maximize-button {
+    display: none;
+  }
+  .shng-pane-dialog .p-dialog-header > :not(.p-dialog-header-actions) {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .shng-pane-dialog .p-dialog-close-button {
+    width: 44px;
+    height: 44px;
+  }
+  .shng-pane-dialog .p-dialog-close-button svg {
+    display: none;
+  }
+  .shng-pane-dialog .p-dialog-close-button::before {
+    content: '\f060'; /* fa-arrow-left */
+    font-family: 'Font Awesome 5 Free';
+    font-weight: 900;
+  }
+  .shng-pane-dialog .p-dialog-header {
+    font-weight: 600;
+  }
+  /* Room to scroll a field with suggestions to the top, see ViewportService */
+  .shng-pane-dialog .p-dialog-content:has(.p-autocomplete)::after {
+    content: '';
+    display: block;
+    height: var(--visible-height, 0);
+  }
+  .p-dialog .p-autocomplete-input {
+    scroll-margin-top: 4px;
+  }
+  .p-autocomplete-list-container {
+    max-height: min(200px, var(--visible-height, 100dvh) - 120px) !important; /* inline style */
+  }
+  /* The page scrolls as a whole, not a table inside it */
+  .shng-pane-dialog .p-datatable,
+  .shng-pane-dialog .p-datatable-table-container {
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+  .shng-pane-dialog .p-dialog-content {
+    grid-area: content;
+    padding-left: var(--page-padding);
+    padding-right: var(--page-padding);
+  }
+  .shng-pane-dialog .p-dialog-footer {
+    grid-area: footer;
+    align-items: center;
+    padding: 6px var(--page-padding) 6px 0;
+  }
+  .shng-pane-dialog .shng-cancel {
+    display: none;
+  }
+}
+
+/* One header row on phones: the menu bar shows the title, the drawer the tabs */
+@media (max-width: 600px) {
+  .shng-url-tabs > .p-tablist,
+  .shng-page-title,
+  .shng-page-header:not(:has(button, input)) {
+    display: none;
+  }
+}
+
+/* Phones: the content of tab pages uses the full width, its frame belongs to the tab bar */
+@media (max-width: 600px) {
+  .shngbody:has(.shng-url-tabs),
+  .shngbody2:has(.shng-url-tabs) {
+    padding-left: 0;
+    padding-right: 0;
+  }
+  .shngsysinfo,
+  .tab-content-services {
+    border: 0 !important; /* component styles */
+  }
+  .tab-content-services {
+    padding: 5px !important; /* component styles */
+  }
+}
+
+/* Phones: parameters (name, type, value, description) and forms laid out as a
+   table, with everything below each other */
+@media (max-width: 600px) {
+  .shng-parameters .p-datatable-thead {
+    display: none;
+  }
+  .shng-parameters :is(table, tbody),
+  .shng-stacked,
+  .shng-stacked :is(tbody, tr, td) {
+    display: block;
+    width: auto !important; /* inline styles */
+  }
+  .shng-parameters .p-datatable-tbody > tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    padding: 10px var(--page-padding);
+    border-bottom: 1px solid var(--shng-border);
+  }
+  .shng-parameters .p-datatable-tbody > tr > td {
+    width: 100%;
+    padding: 0;
+    border: 0;
+    overflow-wrap: anywhere;
+  }
+  .shng-parameters .p-datatable-tbody > tr > td:nth-child(1) {
+    flex: 1;
+    font-weight: 600;
+  }
+  .shng-parameters .p-datatable-tbody > tr > td:nth-child(n + 2) {
+    width: auto;
+    font-size: var(--font-size-sm);
+    color: var(--text-muted);
+  }
+  .shng-parameters .p-datatable-tbody > tr > td:nth-child(n + 2):has(app-dynamic-field) {
+    order: 1;
+    width: 100%;
+    margin: 6px 0;
+    font-size: inherit;
+    color: inherit;
+  }
+  .shng-parameters .p-datatable-tbody > tr > td:nth-child(4) {
+    order: 2;
+    width: 100%;
+  }
+  .shng-stacked td {
+    padding: 4px 0 !important; /* inline styles */
+  }
+  .shng-stacked td:empty {
+    display: none;
+  }
+  .shng-stacked tr:has([type='checkbox']) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .shng-stacked :is(input:not([type='checkbox']), p-select) {
+    width: 100% !important; /* inline styles */
+  }
+}
+
+/* Phones: choice of a plugin by name, with its description below */
+@media (max-width: 600px) {
+  .shng-plugin-choice,
+  .shng-plugin-choice :is(tbody, tr, td) {
+    display: block;
+  }
+  .shng-plugin-choice :is(colgroup, thead, td:not(:first-child, :last-child)) {
+    display: none;
+  }
+  .shng-plugin-choice tr {
+    padding: 10px 5px;
+    border-bottom: 1px solid var(--shng-border);
+  }
+  .shng-plugin-choice td {
+    padding: 0 !important; /* inline style */
+    border: 0;
+    background: none;
+  }
+  .shng-plugin-choice td:last-child {
+    font-size: var(--font-size-sm);
+    color: var(--text-muted);
+    overflow-wrap: anywhere;
+  }
+}
+
+/* Phones: lists use the full width, without the frame of the table they replace */
+@media (max-width: 600px) {
+  .shngbody:has(app-record-list) {
+    padding: 0 !important; /* component styles */
+  }
+  .shngbody:has(app-record-list) :is(.body-content, .p-tabpanel) {
+    border: 0 !important; /* component styles */
+  }
+  .tab-content-services:has(app-record-list) {
+    padding: 0 !important; /* component styles */
+  }
+}
+
+/* Labelled values below each other, for properties on narrow screens */
+.shng-properties {
+  margin: 0;
+}
+.shng-properties > dt {
+  padding: 10px var(--page-padding) 0;
+  font-size: var(--font-size-sm);
+  font-weight: normal;
+  color: var(--text-muted);
+}
+.shng-properties > dd {
+  margin: 0;
+  padding: 0 var(--page-padding) 10px;
+  border-bottom: 1px solid var(--shng-border);
+  overflow-wrap: anywhere;
+}
+.shng-properties > dd:first-child,
+.shng-properties > dd + dd {
+  padding-top: 10px;
+}
+.shng-properties a {
+  color: var(--shng-blue);
 }

@@ -10,6 +10,7 @@ import {
   model,
   output,
   signal,
+  untracked,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -109,53 +110,49 @@ export class PluginParameterDialogComponent {
     { field: 'desc', sfield: '', header: 'PLUGIN.DESCRIPTION', width: '' },
   ];
 
-  /** Rebuilt from meta/currentConfig, same as the old rowClicked() did
-   *  imperatively - reading visible() here (unused otherwise) forces a
-   *  fresh rebuild every time the dialog (re)opens, even when reopening
-   *  the same row without an intervening list reload, discarding any
-   *  unsaved local edits exactly like the original's unconditional
-   *  per-click rebuild did. */
-  readonly parameters = linkedSignal<ConfigParameter[]>(() => {
-    this.visible();
-    return this.buildParameters(this.meta(), this.currentConfig());
+  /** True while the dialog opens with the input it had when back closed it. */
+  private readonly resuming = signal(false);
+
+  /**
+   * State of the form: built when the dialog opens or gets another
+   * configuration, so that input of an earlier opening is gone, and kept while
+   * it is closed, so that resume() can show it again.
+   */
+  private builtOnOpen<T>(build: () => T) {
+    type Source = { open: boolean; meta?: PluginMetaInfo; config?: PluginSectionConfig };
+    return linkedSignal<Source, T>({
+      source: () => ({ open: this.visible(), meta: this.meta(), config: this.currentConfig() }),
+      computation: (source, previous) => {
+        const sameForm =
+          previous?.source.meta === source.meta && previous?.source.config === source.config;
+        const keep = sameForm && (!source.open || untracked(this.resuming));
+        return previous && keep ? previous.value : build();
+      },
+    });
+  }
+
+  readonly parameters = this.builtOnOpen<ConfigParameter[]>(() =>
+    this.buildParameters(this.meta(), this.currentConfig()),
+  );
+
+  readonly pluginEnabled = this.builtOnOpen<boolean>(() => {
+    const enabled = this.currentConfig()?.plugin_enabled;
+    if (typeof enabled === 'string') return enabled.toLowerCase() !== 'false';
+    return typeof enabled === 'boolean' ? enabled : true;
   });
 
-  readonly pluginEnabled = linkedSignal<boolean>(() => {
-    this.visible();
-    const conf = this.currentConfig();
-    let enabled = true;
-    if (conf?.plugin_enabled !== undefined) {
-      if (typeof conf.plugin_enabled === 'boolean') {
-        enabled = conf.plugin_enabled;
-      } else if (
-        typeof conf.plugin_enabled === 'string' &&
-        conf.plugin_enabled.toLowerCase() === 'false'
-      ) {
-        enabled = false;
-      }
-    }
-    return enabled;
-  });
+  /** Input of the user, for the draft that back leaves on phones. */
+  protected readonly formValue = () => [
+    this.pluginEnabled(),
+    this.parameters().map((parameter) => parameter.value),
+  ];
 
   readonly copyFromOptions = computed(() =>
     this.siblingConfigs().map((s) => ({ label: s.confname, value: s.confname })),
   );
 
-  /** Same visible()-tracking as parameters/pluginEnabled above - the dialog
-   *  component instance persists across opens (it's always in the DOM,
-   *  just toggled), so a plain signal.set(null) after applying a copy isn't
-   *  enough on its own: resetting it *synchronously inside the p-select's
-   *  own (ngModelChange) handler* left the widget's displayed label stuck
-   *  on the previous pick (PrimeNG's internal selected-option display
-   *  state didn't reliably pick up a same-tick reset), which in turn meant
-   *  re-selecting the same option didn't fire a change on the next attempt
-   *  - "second time" copy silently did nothing. Not resetting after apply
-   *  and instead resetting fresh on every open, exactly like the other two
-   *  linkedSignals here, avoids the self-triggered-reset entirely. */
-  readonly copyFromSelection = linkedSignal<string | null>(() => {
-    this.visible();
-    return null;
-  });
+  /** Not reset after a copy: p-select keeps showing the old label if it is reset in its own change handler. */
+  readonly copyFromSelection = this.builtOnOpen<string | null>(() => null);
 
   onCopyFromChange(sourceConfname: string | null): void {
     const source = this.siblingConfigs().find((s) => s.confname === sourceConfname);
@@ -284,10 +281,6 @@ export class PluginParameterDialogComponent {
 
     let errorsFound = false;
     this.validation_dialog_text = [];
-    // Captured before visible.set(false) below - that write is one of this
-    // linkedSignal's own tracked dependencies (see its doc comment), so
-    // reading pluginEnabled() *after* it would silently discard the user's
-    // toggle and re-derive it fresh from currentConfig() instead.
     const parameters = this.parameters();
     const pluginEnabled = this.pluginEnabled();
     for (let i = 0; i < parameters.length; i++) {
@@ -329,6 +322,7 @@ export class PluginParameterDialogComponent {
       return;
     }
 
+    this.resuming.set(false);
     this.visible.set(false);
     this.saveError.set(null);
 
@@ -377,7 +371,14 @@ export class PluginParameterDialogComponent {
   }
 
   abort(): void {
+    this.resuming.set(false);
     this.visible.set(false);
     this.saveError.set(null);
+  }
+
+  /** Opens the dialog again with the input it had. */
+  protected resume(): void {
+    this.resuming.set(true);
+    this.visible.set(true);
   }
 }

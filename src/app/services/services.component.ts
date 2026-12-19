@@ -13,12 +13,15 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Title } from '@angular/platform-browser';
 import { Router } from '@angular/router';
 import { timer } from 'rxjs';
+import { UrlTabsDirective } from '../common/directives/url-tabs.directive';
 import { AppConfigService } from '../common/services/app-config.service';
 import { UserPreferencesService } from '../common/services/user-preferences.service';
+import { PAGE_TABS } from '../navigation';
 
 import { saveAs } from 'file-saver';
 
 import { FilesApiService } from '../common/services/files-api.service';
+import { HelpLinksService } from '../common/services/help-links.service';
 import { LogService } from '../common/services/log.service';
 import { ServerApiService } from '../common/services/server-api.service';
 import { ServicesApiService } from '../common/services/services-api.service';
@@ -34,6 +37,7 @@ import {
   PullStatusResponse,
   PullTarget,
 } from '../common/models/server-pull';
+import { ServiceStatus } from '../common/models/service-status';
 import { SharedService } from '../common/services/shared.service';
 
 import { NgOptimizedImage } from '@angular/common';
@@ -58,6 +62,16 @@ export interface CacheEntryType {
   checked?: boolean;
 }
 
+const SERVICE_ICONS: Partial<Record<string, string>> = {
+  knx: 'knxd.svg',
+  onewire: 'pins_and_ribbon.svg',
+  mqtt: 'mqtt_logo.png',
+  node_red: 'node-red.png',
+  otbr: 'plugin_gateway.svg',
+  ebus: 'plugin_interface.svg',
+  zigbee2mqtt: 'plugin_protocol.svg',
+};
+
 @Component({
   selector: 'app-services',
   templateUrl: './services.component.html',
@@ -66,6 +80,7 @@ export interface CacheEntryType {
   providers: [],
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    UrlTabsDirective,
     Bind,
     Tabs,
     TabList,
@@ -88,6 +103,7 @@ export interface CacheEntryType {
   ],
 })
 export class ServicesComponent implements OnInit {
+  readonly tabs = PAGE_TABS.services;
   private readonly destroyRef = inject(DestroyRef);
   private translate = inject(TranslateService);
   public shared = inject(SharedService);
@@ -104,6 +120,9 @@ export class ServicesComponent implements OnInit {
   //  schedulerinfo: SchedulerInfo[];
 
   readonly serverInfo = signal(<ServerInfo>{});
+  /** Helper programs; undefined until they are read, null if that failed. */
+  readonly services = signal<ServiceStatus[] | null | undefined>(undefined);
+  private readonly helpLinks = inject(HelpLinksService);
   readonly default_language = signal('');
   readonly shng_status = signal('');
   status_errorcount = 0;
@@ -237,6 +256,7 @@ export class ServicesComponent implements OnInit {
 
         this.loadCacheOrphans();
         this.loadPullStatus();
+        this.loadServices();
       });
   }
 
@@ -463,6 +483,24 @@ export class ServicesComponent implements OnInit {
       this.pullRunning.set(false);
       this.loadPullStatus();
     });
+  }
+
+  /** Reads the helper programs; a separate request as the server checks them over the network. */
+  private loadServices() {
+    this.dataServiceServer
+      .getServices()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((services) => this.services.set(services));
+  }
+
+  /** User docs of this page; known only after the server info. */
+  protected get helpUrl(): string {
+    return this.helpLinks.best('services');
+  }
+
+  /** Icon of a helper program, a generic one for a program without its own. */
+  serviceIcon(id: string): string {
+    return 'assets/img/' + (SERVICE_ICONS[id] ?? 'plugin_unknown.svg');
   }
 
   // -------------------------------------------------------

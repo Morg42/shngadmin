@@ -47,14 +47,6 @@ function itemDetails(path: string): object {
     logics: [],
     triggers: [],
     config: {},
-    editable_config: {
-      type: 'str',
-      cache: true,
-      cycle: 60,
-      enforce_updates: 'yes',
-      trigger: ['test.number', 'test.other'],
-      remark: 'fixture remark',
-    },
   };
 }
 
@@ -88,6 +80,16 @@ function specialResponse(url: URL, path: string, options: MockApiOptions): MockB
       return url.searchParams.get('infotype') === 'groups'
         ? fixture('api/logics/groups.json')
         : undefined;
+  }
+  if (/^items\/[^/]+\/editable_config$/.test(path)) {
+    return {
+      type: 'str',
+      cache: true,
+      cycle: 60,
+      enforce_updates: 'yes',
+      trigger: ['test.number', 'test.other'],
+      remark: 'fixture remark',
+    };
   }
   if (/^items\/(?!list$|structs$)[^/]+$/.test(path)) {
     return [itemDetails(decodeURIComponent(path.slice('items/'.length)))];

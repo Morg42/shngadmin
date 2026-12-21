@@ -66,7 +66,6 @@ describe('ItemDetailComponent', () => {
         name: 'b',
         type: 'num',
         config: {},
-        editable_config: {},
         logics: [],
         ...details,
       } as ItemDetails);
@@ -103,7 +102,6 @@ describe('ItemDetailComponent', () => {
         type,
         value: "{'a': 1}",
         config: {},
-        editable_config: {},
         logics: [],
       } as unknown as ItemDetails);
       fixture.componentRef.setInput('loaded', true);

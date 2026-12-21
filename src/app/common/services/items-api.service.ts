@@ -106,6 +106,14 @@ export class ItemsApiService {
     );
   }
 
+  /** The complete attribute set of an item, as editItem() takes it back. No
+   *  catchError — an empty stand-in would reset the item's attributes on save. */
+  getEditableConfig(itemPath: string) {
+    const url =
+      this.appConfig.apiUrl + 'items/' + encodeURIComponent(itemPath) + '/editable_config';
+    return this.http.get<Record<string, unknown>>(url);
+  }
+
   /** No catchError — callers need the backend's message, e.g. the 422 for
    *  a value the item does not accept (wrong type, item fading). */
   changeItemValue(itemPath: string, value: string | number | boolean) {

@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MessageService } from 'primeng/api';
-import { of, throwError } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import {
   createMockAttributeCatalogService,
   translateTestingModule,
@@ -13,11 +13,19 @@ import { EditItemDialogComponent } from './edit-item-dialog.component';
 describe('EditItemDialogComponent', () => {
   let component: EditItemDialogComponent;
   let fixture: ComponentFixture<EditItemDialogComponent>;
-  let mockItemsApi: { editItem: jest.Mock };
+  let mockItemsApi: { editItem: jest.Mock; getEditableConfig: jest.Mock };
+
+  /** Shows the dialog for an item with the given details and editable config. */
+  function openWith(details: Partial<ItemDetails>, config: Record<string, unknown>) {
+    fixture.componentRef.setInput('itemDetails', details as ItemDetails);
+    mockItemsApi.getEditableConfig.mockReturnValue(of(config));
+    component.open();
+  }
 
   beforeEach(async () => {
     mockItemsApi = {
       editItem: jest.fn().mockReturnValue(of({})),
+      getEditableConfig: jest.fn().mockReturnValue(of({})),
     };
 
     await TestBed.configureTestingModule({
@@ -39,22 +47,50 @@ describe('EditItemDialogComponent', () => {
     component = fixture.componentInstance;
   });
 
-  it('open() makes the dialog visible', () => {
-    expect(component.visible()).toBe(false);
+  it('open() loads the editable config of the shown item, then shows the dialog', () => {
+    const response = new Subject<Record<string, unknown>>();
+    fixture.componentRef.setInput('itemDetails', { path: 'a', type: 'num' } as ItemDetails);
+    mockItemsApi.getEditableConfig.mockReturnValue(response);
+
     component.open();
+    expect(mockItemsApi.getEditableConfig).toHaveBeenCalledWith('a');
+    expect(component.visible()).toBe(false);
+
+    response.next({ type: 'num' });
     expect(component.visible()).toBe(true);
   });
 
+  it('open() reports a failed load and keeps the dialog closed', () => {
+    const messages = jest.spyOn(TestBed.inject(MessageService), 'add');
+    fixture.componentRef.setInput('itemDetails', { path: 'a', type: 'num' } as ItemDetails);
+    mockItemsApi.getEditableConfig.mockReturnValue(throwError(() => ({ error: {} })));
+
+    component.open();
+
+    expect(component.visible()).toBe(false);
+    expect(messages).toHaveBeenCalledWith(
+      expect.objectContaining({ severity: 'error', summary: 'ITEMS.EDIT_LOAD_FAILED' }),
+    );
+  });
+
+  it('open() ignores a config arriving after another item has been shown', () => {
+    const response = new Subject<Record<string, unknown>>();
+    fixture.componentRef.setInput('itemDetails', { path: 'a', type: 'num' } as ItemDetails);
+    mockItemsApi.getEditableConfig.mockReturnValue(response);
+    component.open();
+
+    fixture.componentRef.setInput('itemDetails', { path: 'b', type: 'num' } as ItemDetails);
+    response.next({ type: 'num' });
+
+    expect(component.visible()).toBe(false);
+  });
+
   // ---------------------------------------------------------------------
-  // Seeding from itemDetails
+  // Seeding from the editable config
   // ---------------------------------------------------------------------
 
-  it('editItemType/editItemAttributes seed from editable_config, excluding type', () => {
-    fixture.componentRef.setInput('itemDetails', {
-      path: 'a',
-      type: 'num',
-      editable_config: { type: 'num', eval: '1', cycle: '30' },
-    } as ItemDetails);
+  it('editItemType/editItemAttributes seed from the editable config, excluding type', () => {
+    openWith({ path: 'a', type: 'num' }, { type: 'num', eval: '1', cycle: '30' });
 
     expect(component.editItemType()).toBe('num');
     expect(component.editItemAttributes()).toEqual([
@@ -63,26 +99,17 @@ describe('EditItemDialogComponent', () => {
     ]);
   });
 
-  it('editItemType falls back to itemDetails.type when editable_config is absent', () => {
-    fixture.componentRef.setInput('itemDetails', { path: 'a', type: 'bool' } as ItemDetails);
+  it('editItemType falls back to itemDetails.type when the config names none', () => {
+    openWith({ path: 'a', type: 'bool' }, {});
 
     expect(component.editItemType()).toBe('bool');
     expect(component.editItemAttributes()).toEqual([]);
   });
 
-  it('open() after closing rebuilds from the current itemDetails, discarding any unsaved edit', () => {
-    fixture.componentRef.setInput('itemDetails', {
-      path: 'a',
-      type: 'num',
-      editable_config: { eval: '1' },
-    } as ItemDetails);
-    expect(component.editItemAttributes()).toEqual([{ key: 'eval', value: '1' }]);
-
-    // Unsaved local edit, e.g. from typing in a row.
+  it('open() after closing starts from the loaded config, discarding any unsaved edit', () => {
+    openWith({ path: 'a', type: 'num' }, { eval: '1' });
     component.editItemAttributes.set([{ key: 'eval', value: 'unsaved-edit' }]);
-    expect(component.editItemAttributes()).toEqual([{ key: 'eval', value: 'unsaved-edit' }]);
 
-    component.open();
     component.visible.set(false);
     component.open();
 
@@ -123,7 +150,6 @@ describe('EditItemDialogComponent', () => {
     fixture.componentRef.setInput('itemDetails', {
       path: 'a',
       type: 'num',
-      editable_config: { type: 'num' },
     } as ItemDetails);
     component.visible.set(true);
     component.editItemType.set('str');
@@ -183,7 +209,6 @@ describe('EditItemDialogComponent', () => {
     fixture.componentRef.setInput('itemDetails', {
       path: 'a',
       type: 'num',
-      editable_config: { type: 'num' },
     } as ItemDetails);
     component.visible.set(true);
     component.editItemAttributes.set([{ key: 'database_maxage', value: -5 }]);

@@ -99,4 +99,19 @@ describe('LogDisplayComponent', () => {
     expect(entry?.label).toContain('(3KB)');
     expect(component.selectedFile).toBe(current[0]);
   });
+
+  it.each(['NOTICE', 'DBGHIGH', 'DBGMED', 'DBGLOW'])('should filter by level %s', (level) => {
+    const line = (name: string) => `2026-12-23 20:47:40 ${name.padEnd(8)} lib.item text\n`;
+    component.logfile_chunk.set({
+      lines: [1, 3],
+      loglines: [line('INFO'), line(level), line('DEBUG')],
+      lastchunk: true,
+      chunk: 1,
+    });
+
+    component.level_filter = component.loglevels.find((l) => l.label === level)!.value;
+    component.filterLogChunk();
+
+    expect(component.logfile_content()).toBe(line(level));
+  });
 });

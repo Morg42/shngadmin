@@ -9,6 +9,8 @@ import {
   AttributeCatalogService,
   AttributeGroup,
 } from '../../common/services/attribute-catalog.service';
+import { attributeRowWithKey } from '../../common/utils/attribute-row.utils';
+import { AttributeRow } from '../../common/utils/input-validation.utils';
 
 /** Extracted from ItemTreeComponent — the same dialog is embedded by both the
  *  create-item and edit-item dialogs (each binds its own [(rows)]), rather
@@ -24,7 +26,7 @@ export class AttributeBrowserComponent {
   private readonly translate = inject(TranslateService);
   readonly attributeCatalogService = inject(AttributeCatalogService);
 
-  readonly rows = model<{ key: string; value: unknown }[]>([]);
+  readonly rows = model<AttributeRow[]>([]);
   readonly visible = model(false);
 
   attributeBrowserSearch = '';
@@ -62,10 +64,14 @@ export class AttributeBrowserComponent {
    *  in-progress edits because of it). */
   selectAttributeFromBrowser(name: string) {
     this.rows.update((rows) => {
+      const named = (row: AttributeRow) =>
+        attributeRowWithKey(row, name, (key) =>
+          this.attributeCatalogService.attributeInputKind(key),
+        );
       const emptyRowIndex = rows.findIndex((a) => a.key === '');
       return emptyRowIndex === -1
-        ? [...rows, { key: name, value: '' }]
-        : rows.map((a, i) => (i === emptyRowIndex ? { ...a, key: name } : a));
+        ? [...rows, named({ key: '', value: '' })]
+        : rows.map((a, i) => (i === emptyRowIndex ? named(a) : a));
     });
     this.visible.set(false);
   }

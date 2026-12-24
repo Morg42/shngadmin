@@ -16,32 +16,4 @@ echo "[pre-merge-commit] formatting (auto-fix)"
 npx prettier --write "src/**/*.{ts,html,css,json}"
 git add -A -- src
 
-echo "[pre-merge-commit] lint"
-npm run lint
-if [ $? -ne 0 ]; then
-    echo "[pre-merge-commit] lint FAILED — aborting merge commit" >&2
-    exit 1
-fi
-
-echo "[pre-merge-commit] type check"
-npx tsc --noEmit
-if [ $? -ne 0 ]; then
-    echo "[pre-merge-commit] type check FAILED — aborting merge commit" >&2
-    exit 1
-fi
-
-echo "[pre-merge-commit] tests"
-npm run test:coverage -- --watchAll=false
-if [ $? -ne 0 ]; then
-    echo "[pre-merge-commit] tests FAILED — aborting merge commit" >&2
-    exit 1
-fi
-
-echo "[pre-merge-commit] visual regression (e2e)"
-npm run test:e2e
-if [ $? -ne 0 ]; then
-    echo "[pre-merge-commit] visual regression FAILED — review the diff (npx playwright show-report), then either fix the regression or, if the change is intentional, run 'npm run test:e2e -- --update-snapshots', review the new baseline, and commit it before merging again" >&2
-    exit 1
-fi
-
-echo "[pre-merge-commit] all checks passed"
+bash scripts/gate.sh

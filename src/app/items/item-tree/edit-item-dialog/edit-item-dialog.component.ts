@@ -10,6 +10,7 @@ import {
   model,
   output,
   signal,
+  untracked,
   viewChildren,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -19,6 +20,7 @@ import { MessageService } from 'primeng/api';
 import { AutoComplete } from 'primeng/autocomplete';
 import { ButtonDirective } from 'primeng/button';
 import { Dialog } from 'primeng/dialog';
+import { InputText } from 'primeng/inputtext';
 import { Select } from 'primeng/select';
 import { Subscription } from 'rxjs';
 import { DialogKeysDirective } from '../../../common/directives/dialog-keys.directive';
@@ -26,7 +28,9 @@ import { ItemDetails } from '../../../common/models/item-details';
 import { AttributeCatalogService } from '../../../common/services/attribute-catalog.service';
 import { ItemsApiService } from '../../../common/services/items-api.service';
 import { SharedService } from '../../../common/services/shared.service';
+import { attributeRowWithKey, itemConfig } from '../../../common/utils/attribute-row.utils';
 import {
+  AttributeRow,
   formatValidationError,
   StringTypeValidators,
   validateAttributeRows,
@@ -37,7 +41,7 @@ import { itemOperationErrorMessage } from '../item-operation-error.utils';
 
 /** Edits the attributes of an existing item. open() loads the item's editable
  *  config and shows the dialog with it; the input (editItemType,
- *  editItemAttributes) starts from that config on every open(). */
+ *  editItemDisplayName, editItemAttributes) starts from that config on every open(). */
 @Component({
   selector: 'app-edit-item-dialog',
   templateUrl: './edit-item-dialog.component.html',
@@ -50,6 +54,7 @@ import { itemOperationErrorMessage } from '../item-operation-error.utils';
     Dialog,
     DialogKeysDirective,
     FormsModule,
+    InputText,
     Select,
     TranslatePipe,
   ],
@@ -61,6 +66,9 @@ export class EditItemDialogComponent {
   private readonly translate = inject(TranslateService);
   private readonly messageService = inject(MessageService);
   readonly attributeCatalogService = inject(AttributeCatalogService);
+
+  private readonly attributeInputKind = (key: string) =>
+    this.attributeCatalogService.attributeInputKind(key);
 
   private readonly editAttrNameInputs = viewChildren('editAttrNameInput', { read: ElementRef });
 
@@ -117,11 +125,21 @@ export class EditItemDialogComponent {
     return (this.editableConfig()['type'] as string) ?? this.itemDetails()?.type ?? 'str';
   });
 
-  readonly editItemAttributes = linkedSignal<{ key: string; value: unknown }[]>(() => {
+  /** The attribute `name`. */
+  readonly editItemDisplayName = linkedSignal<string>(() => {
     this.openCount();
-    return Object.entries(this.editableConfig())
+    return String(this.editableConfig()['name'] ?? '');
+  });
+
+  readonly editItemAttributes = linkedSignal<AttributeRow[]>(() => {
+    this.openCount();
+    const rows = Object.entries(this.editableConfig())
       .filter(([key]) => !AttributeCatalogService.ATTRIBUTES_WITH_DEDICATED_FIELDS.includes(key))
       .map(([key, value]) => ({ key, value }));
+    // untracked: a reload of the catalog must not discard the user's input
+    return untracked(() =>
+      rows.map((row) => attributeRowWithKey(row, row.key, this.attributeInputKind)),
+    );
   });
 
   readonly editItemError = linkedSignal<string>(() => {
@@ -130,13 +148,22 @@ export class EditItemDialogComponent {
   });
 
   /** The user's input, compared on back to notice unsaved changes. */
-  readonly formValue = () => [this.editItemType(), this.editItemAttributes()];
+  readonly formValue = () => [
+    this.editItemType(),
+    this.editItemDisplayName(),
+    this.editItemAttributes(),
+  ];
 
   addEditAttributeRow() {
     this.editItemAttributes.update((rows) => [...rows, { key: '', value: '' }]);
     setTimeout(() =>
       this.editAttrNameInputs()?.at(-1)!?.nativeElement.querySelector('input')?.focus(),
     );
+  }
+
+  /** Renames the row in place, see attributeRowWithKey(). */
+  setAttributeKey(row: AttributeRow, key: string) {
+    Object.assign(row, attributeRowWithKey(row, key, this.attributeInputKind));
   }
 
   removeEditAttributeRow(index: number) {
@@ -190,13 +217,11 @@ export class EditItemDialogComponent {
       return;
     }
 
-    const config: Record<string, unknown> = { type: this.editItemType() };
-    for (const attr of this.editItemAttributes()) {
-      const key = attr.key.trim();
-      if (key !== '') {
-        config[key] = attr.value;
-      }
-    }
+    const config = itemConfig(
+      this.editItemType(),
+      this.editItemDisplayName(),
+      this.editItemAttributes(),
+    );
 
     this.editItemError.set('');
     this.itemsApi

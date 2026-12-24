@@ -27,7 +27,9 @@ import { AttributeCatalogService } from '../../../common/services/attribute-cata
 import { FilesApiService } from '../../../common/services/files-api.service';
 import { ItemsApiService } from '../../../common/services/items-api.service';
 import { SharedService } from '../../../common/services/shared.service';
+import { attributeRowWithKey, itemConfig } from '../../../common/utils/attribute-row.utils';
 import {
+  AttributeRow,
   formatValidationError,
   StringTypeValidators,
   validateAttributeRows,
@@ -69,6 +71,9 @@ export class CreateItemDialogComponent {
   private readonly shared = inject(SharedService);
   readonly attributeCatalogService = inject(AttributeCatalogService);
 
+  private readonly attributeInputKind = (key: string) =>
+    this.attributeCatalogService.attributeInputKind(key);
+
   private readonly attrNameInputs = viewChildren('attrNameInput', { read: ElementRef });
 
   readonly visible = model(false);
@@ -83,9 +88,11 @@ export class CreateItemDialogComponent {
   newItemParent = '';
   newItemName = '';
   newItemType = 'str';
+  /** The attribute `name`; newItemName is part of the item path. */
+  newItemDisplayName = '';
   newItemPersist = true;
   newItemFilename = '';
-  newItemAttributes: { key: string; value: unknown }[] = [];
+  newItemAttributes: AttributeRow[] = [];
   filteredAttributeNames: string[] = [];
   readonly itemFilenames = signal<string[]>([]);
   readonly filteredItemFiles = signal<string[]>([]);
@@ -122,6 +129,7 @@ export class CreateItemDialogComponent {
     this.newItemParent,
     this.newItemName,
     this.newItemType,
+    this.newItemDisplayName,
     this.newItemPersist,
     this.newItemFilename,
     this.newItemAttributes,
@@ -131,6 +139,7 @@ export class CreateItemDialogComponent {
     this.newItemParent = this.parentPath();
     this.newItemName = '';
     this.newItemType = 'str';
+    this.newItemDisplayName = '';
     this.newItemPersist = true;
     // Overwritable default: the parent's own file, so the new item stays next
     // to related config. Empty (top-level, no parent) falls through to the
@@ -167,6 +176,11 @@ export class CreateItemDialogComponent {
     // QueryList only reflects the new row's input after this view update
     // finishes rendering, so focus has to happen on the next macrotask.
     setTimeout(() => this.attrNameInputs()?.at(-1)!?.nativeElement.querySelector('input')?.focus());
+  }
+
+  /** Renames the row in place, see attributeRowWithKey(). */
+  setAttributeKey(row: AttributeRow, key: string) {
+    Object.assign(row, attributeRowWithKey(row, key, this.attributeInputKind));
   }
 
   removeAttributeRow(index: number) {
@@ -238,13 +252,7 @@ export class CreateItemDialogComponent {
 
     this.stripFilenameExtension();
 
-    const config: Record<string, unknown> = { type: this.newItemType };
-    for (const attr of this.newItemAttributes) {
-      const key = attr.key.trim();
-      if (key !== '') {
-        config[key] = attr.value;
-      }
-    }
+    const config = itemConfig(this.newItemType, this.newItemDisplayName, this.newItemAttributes);
 
     const createdPath = this.newItemFullPath;
     this.newItemError.set('');

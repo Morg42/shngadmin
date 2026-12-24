@@ -64,6 +64,19 @@ describe('TopNavigationComponent', () => {
     expect(component.loggedIn()).toBe(false);
   });
 
+  it('logout() also ends the session for the plugin web interfaces', () => {
+    const auth = TestBed.inject(AuthService);
+    const logout = jest.spyOn(auth, 'logout');
+    const endWebifSession = jest.spyOn(auth, 'endWebifSession');
+    jest.spyOn(component, 'loggedIn').mockReturnValue(true);
+    jest.spyOn(component, 'loginRequired').mockReturnValue(true);
+
+    component.logout();
+
+    expect(logout).toHaveBeenCalled();
+    expect(endWebifSession).toHaveBeenCalled();
+  });
+
   it('helpUrl falls back to the official docs when local docs are unavailable', () => {
     expect(component.helpUrl).toBe(component.helpUrlOfficial);
     expect(component.helpUrlOfficial).toContain('smarthomeng.github.io/smarthome/admin/');

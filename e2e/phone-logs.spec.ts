@@ -88,3 +88,55 @@ test('the log is no input field, but can be searched and copied by keyboard', as
   await page.keyboard.press('ControlOrMeta+f');
   await expect(page.locator('.cm-search')).toBeVisible();
 });
+
+/** Serves these entries as the content of every log file, with spaces as the server sends them. */
+async function serveLog(page: Page, entries: string[]): Promise<void> {
+  await page.route(/\/api\/logs\/[^/?]+/, (route) =>
+    route.fulfill({
+      json: {
+        lines: [1, entries.length],
+        loglines: entries.map((entry) => entry.replaceAll(' ', '\u00a0')),
+        lastchunk: true,
+        chunk: 1,
+        chunks: 1,
+      },
+    }),
+  );
+}
+
+for (const theme of ['light', 'dark'] as const) {
+  test(`severity and parts of a line are colored in the ${theme} theme`, async ({ page }) => {
+    await page.addInitScript(
+      (t) => localStorage.setItem('shngadmin_prefs', JSON.stringify({ themePreference: t })),
+      theme,
+    );
+    await mockApi(page);
+    await serveLog(page, [
+      '2026-12-23  20:47:40 INFO     lib.item            all is well\n',
+      '2026-12-23  20:47:41 WARNING  lib.item            take care\n',
+      '2026-12-23  20:47:42 ERROR    lib.item            broken\n' +
+        '> Traceback (most recent call last):\n>   File "x.py", line 1\n> ValueError: boom\n',
+      '[lib.item] another format\n',
+    ]);
+    await page.goto('/logs/display');
+
+    const line = (text: string) => page.locator('.cm-line', { hasText: text });
+    await expect(line('take care')).toHaveClass(/cm-log-warning/);
+    await expect(line('broken')).toHaveClass(/cm-log-error/);
+    await expect(line('ValueError')).toHaveClass(/cm-log-error/);
+    await expect(line('another format').locator('[class^=cm-log-]')).toHaveCount(0);
+
+    const color = (text: string, part: string) =>
+      line(text)
+        .locator(`.cm-log-${part}`)
+        .evaluate((e) => getComputedStyle(e).color);
+    const colors = await Promise.all([
+      color('all is well', 'message'),
+      color('all is well', 'timestamp'),
+      color('all is well', 'logger'),
+      color('take care', 'message'),
+      color('broken', 'message'),
+    ]);
+    expect(new Set(colors).size, colors.join(' ')).toBe(colors.length);
+  });
+}

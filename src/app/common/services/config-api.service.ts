@@ -1,10 +1,17 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 
-import { of } from 'rxjs';
+import { Observable, of } from 'rxjs';
 import { catchError, map } from 'rxjs/operators';
 import { AppConfigService } from './app-config.service';
 import { LogService } from './log.service';
+
+/** Outcome of saving the configuration. */
+export interface SaveResult {
+  saved: boolean;
+  /** Why the server or the request refused to save, if known. */
+  reason?: string;
+}
 
 @Injectable({
   providedIn: 'root',
@@ -29,22 +36,29 @@ export class ConfigApiService {
     );
   }
 
-  saveConfig(data: unknown) {
+  /**
+   * Save all configuration sections.
+   *
+   * @param data configuration by section, in the shape the server expects
+   * @returns the outcome; a refused or failed request is reported in it, not as an error
+   */
+  saveConfig(data: unknown): Observable<SaveResult> {
     // this.log.log('ConfigApiService.saveConfig');
 
     const apiUrl = this.appConfig.apiUrl;
     const url = apiUrl + 'config/core/';
-    return this.http.put(url, JSON.stringify(data)).pipe(
-      map((response) => {
-        const result = response;
-
-        if (result) {
+    return this.http.put<{ result?: string; description?: string }>(url, JSON.stringify(data)).pipe(
+      map((result): SaveResult => {
+        if (result?.result === 'ok') {
           this.log.log('ConfigApiService.saveConfig', 'success', { result });
-          return true;
-        } else {
-          this.log.log('ConfigApiService.saveConfig', 'fail');
-          return false;
+          return { saved: true };
         }
+        this.log.warn('ConfigApiService.saveConfig', 'fail', { result });
+        return { saved: false, reason: result?.description };
+      }),
+      catchError((err: HttpErrorResponse) => {
+        this.log.error('ConfigApiService (saveConfig): Could not save', err);
+        return of<SaveResult>({ saved: false, reason: err.error?.error });
       }),
     );
   }

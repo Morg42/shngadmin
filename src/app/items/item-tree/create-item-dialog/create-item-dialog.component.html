@@ -58,6 +58,12 @@
       </td>
     </tr>
     <tr>
+      <td class="py-1">{{ 'ITEMS.DISPLAY_NAME' | translate }}</td>
+      <td class="py-1">
+        <input type="text" pInputText [(ngModel)]="newItemDisplayName" style="width: 100%" />
+      </td>
+    </tr>
+    <tr>
       <td class="py-1">{{ 'ITEMS.PERSIST' | translate }}</td>
       <td class="py-1">
         <p-toggleSwitch [(ngModel)]="newItemPersist"></p-toggleSwitch>
@@ -92,7 +98,8 @@
       <div style="display: flex; align-items: center; gap: 6px">
         <p-autoComplete
           #attrNameInput
-          [(ngModel)]="attr.key"
+          [ngModel]="attr.key"
+          (ngModelChange)="setAttributeKey(attr, $event)"
           [suggestions]="filteredAttributeNames"
           (completeMethod)="searchAttributeNames($event, attr)"
           placeholder="{{ 'ITEMS.ATTRIBUTE' | translate }}"

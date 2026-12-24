@@ -20,11 +20,13 @@ describe('authErrorInterceptor', () => {
   let auth: { logout: jest.Mock; ensureLoggedIn: jest.Mock };
   let router: { url: string; navigate: jest.Mock };
   let loginRequired: boolean | null;
+  let patch: jest.Mock;
 
   beforeEach(() => {
     auth = { logout: jest.fn(), ensureLoggedIn: jest.fn(() => of(true)) };
     router = { url: '/items?select=a.b', navigate: jest.fn(() => Promise.resolve(true)) };
     loginRequired = true;
+    patch = jest.fn();
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(withInterceptors([authErrorInterceptor])),
@@ -37,6 +39,7 @@ describe('authErrorInterceptor', () => {
             get snapshot() {
               return { loginRequired };
             },
+            patch,
           },
         },
       ],
@@ -72,6 +75,18 @@ describe('authErrorInterceptor', () => {
     expect(auth.logout).toHaveBeenCalled();
     expect(auth.ensureLoggedIn).toHaveBeenCalled();
     expect(router.navigate).not.toHaveBeenCalled();
+  });
+
+  it('sends the user to the login page if the server refuses the anonymous token', () => {
+    loginRequired = false;
+    auth.ensureLoggedIn.mockReturnValue(of(false));
+
+    failWith('/api/items/', 401);
+
+    expect(patch).toHaveBeenCalledWith({ loginRequired: true });
+    expect(router.navigate).toHaveBeenCalledWith(['/login'], {
+      queryParams: { returnUrl: '/items?select=a.b' },
+    });
   });
 
   it('does not redirect while already on the login page', () => {

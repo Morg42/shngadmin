@@ -32,7 +32,7 @@ import {
 import { NgStyle } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Title } from '@angular/platform-browser';
-import { PrimeTemplate } from 'primeng/api';
+import { MessageService, PrimeTemplate } from 'primeng/api';
 import { Bind } from 'primeng/bind';
 import { ButtonDirective } from 'primeng/button';
 import { Dialog } from 'primeng/dialog';
@@ -114,6 +114,7 @@ export class SystemConfigComponent implements OnInit {
   private titleService = inject(Title);
   protected appConfig = inject(AppConfigService);
   private readonly log = inject(LogService);
+  private readonly messageService = inject(MessageService);
 
   readonly config = signal<SystemConfig | null>(null);
 
@@ -141,8 +142,6 @@ export class SystemConfigComponent implements OnInit {
   readonly restart_core_button = signal(false);
 
   protected readonly phone = inject(ViewportService).phone;
-
-  dialog_readonly = false;
 
   pwd_change_dialog_display = false;
   pwd_rowData: ConfigParameter | null = null;
@@ -556,8 +555,8 @@ export class SystemConfigComponent implements OnInit {
     this.dataService
       .saveConfig(data)
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((result: boolean) => {
-        if (result) {
+      .subscribe(({ saved, reason }) => {
+        if (saved) {
           this.log.log('saveSettings', 'success');
 
           this.common_parameters_beforeEdit = JSON.parse(JSON.stringify(this.common_parameters()));
@@ -576,6 +575,13 @@ export class SystemConfigComponent implements OnInit {
             .subscribe();
         } else {
           this.log.warn('saveSettings', 'fail');
+          this.messageService.add({
+            severity: 'error',
+            summary: this.translate.instant('SYSTEM.SAVE_FAILED'),
+            detail: reason ?? this.translate.instant('SYSTEM.SAVE_FAILED_NO_REASON'),
+            styleClass: 'shng-toast-reason',
+            sticky: true,
+          });
         }
       });
   }

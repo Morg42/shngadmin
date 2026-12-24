@@ -47,6 +47,20 @@ interface DropDownEntry {
   value: string;
 }
 
+/** Level names of Python and SmartHomeNG (`lib/log.py`), from least to most severe. */
+const LOG_LEVELS = [
+  'DEVELOP',
+  'DEBUG',
+  'DBGLOW',
+  'DBGMED',
+  'DBGHIGH',
+  'INFO',
+  'NOTICE',
+  'WARNING',
+  'ERROR',
+  'CRITICAL',
+] as const;
+
 @Component({
   selector: 'app-logs',
   templateUrl: './log-display.component.html',
@@ -143,13 +157,10 @@ export class LogDisplayComponent implements OnInit {
     }
     this.log.log({ logParam });
 
-    this.loglevels.push({ label: 'ALL', value: 'ALL' });
-    this.loglevels.push({ label: 'DEVELOP', value: ' DEVELOP ' });
-    this.loglevels.push({ label: 'DEBUG', value: ' DEBUG ' });
-    this.loglevels.push({ label: 'INFO', value: ' INFO ' });
-    this.loglevels.push({ label: 'WARNING', value: ' WARNING ' });
-    this.loglevels.push({ label: 'ERROR', value: ' ERROR ' });
-    this.loglevels.push({ label: 'CRITICAL', value: ' CRITICAL ' });
+    this.loglevels = [
+      { label: 'ALL', value: 'ALL' },
+      ...LOG_LEVELS.map((level) => ({ label: level, value: ` ${level} ` })),
+    ];
 
     this.titleService.setTitle(this.translate.instant('MENU.LOGS_DISPLAY'));
 

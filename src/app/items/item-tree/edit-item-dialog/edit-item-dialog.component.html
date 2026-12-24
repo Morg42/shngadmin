@@ -30,6 +30,12 @@
         ></p-select>
       </td>
     </tr>
+    <tr>
+      <td class="py-1">{{ 'ITEMS.DISPLAY_NAME' | translate }}</td>
+      <td class="py-1">
+        <input type="text" pInputText [(ngModel)]="editItemDisplayName" style="width: 100%" />
+      </td>
+    </tr>
   </table>
 
   <p></p>
@@ -39,7 +45,8 @@
       <div style="display: flex; align-items: center; gap: 6px">
         <p-autoComplete
           #editAttrNameInput
-          [(ngModel)]="attr.key"
+          [ngModel]="attr.key"
+          (ngModelChange)="setAttributeKey(attr, $event)"
           [suggestions]="filteredAttributeNames"
           (completeMethod)="searchAttributeNames($event, attr)"
           placeholder="{{ 'ITEMS.ATTRIBUTE' | translate }}"

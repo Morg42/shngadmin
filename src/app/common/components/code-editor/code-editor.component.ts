@@ -62,8 +62,9 @@ import {
   showDialog,
 } from '@codemirror/view';
 import { ThemeService } from '../../services/theme.service';
+import { logHighlighting } from './log-highlighting';
 
-export type CmLanguage = 'python' | 'yaml' | 'javascript' | 'xml' | 'text';
+export type CmLanguage = 'python' | 'yaml' | 'javascript' | 'xml' | 'log' | 'text';
 export type CmCompletionSource = (
   context: CompletionContext,
 ) => CompletionResult | null | Promise<CompletionResult | null>;
@@ -534,6 +535,8 @@ export class CodeEditorComponent implements OnInit, AfterViewInit, OnChanges, On
         return javascript();
       case 'xml':
         return xml();
+      case 'log':
+        return logHighlighting();
       default:
         return [];
     }

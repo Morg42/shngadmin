@@ -69,6 +69,14 @@ describe('AttributeBrowserComponent', () => {
     expect(component.visible()).toBe(false);
   });
 
+  it('selectAttributeFromBrowser() gives a bool attribute the value false', () => {
+    for (const rows of [[], [{ key: '', value: '' }]]) {
+      fixture.componentRef.setInput('rows', rows);
+      component.selectAttributeFromBrowser('cache');
+      expect(component.rows()).toEqual([{ key: 'cache', value: false }]);
+    }
+  });
+
   it('selectAttributeFromBrowser() adds a new row when no row is empty', () => {
     fixture.componentRef.setInput('rows', [{ key: 'autotimer', value: 'true' }]);
 

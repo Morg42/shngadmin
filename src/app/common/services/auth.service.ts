@@ -2,7 +2,7 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { JwtHelperService } from '@auth0/angular-jwt';
 import { BehaviorSubject, Observable, of, throwError } from 'rxjs';
-import { catchError, map, shareReplay, take } from 'rxjs/operators';
+import { catchError, finalize, map, shareReplay, take } from 'rxjs/operators';
 
 import { AppConfigService } from './app-config.service';
 import { LogService } from './log.service';
@@ -135,6 +135,17 @@ export class AuthService {
     this.loggedIn$.next(false);
   }
 
+  /**
+   * Ends the session for the plugin web interfaces, which the server keeps in a cookie scripts cannot read.
+   * Call this when the user logs out; logout() alone only drops the token of this tab.
+   */
+  endWebifSession(): void {
+    this.http.delete('/api/authenticate/session').subscribe({
+      error: (error: HttpErrorResponse) =>
+        this.log.warn('endWebifSession: failed, status', error.status),
+    });
+  }
+
   /** Whether the server demands a password login; true until the server has said otherwise. */
   loginRequired(): boolean {
     return this.appConfig.snapshot.loginRequired !== false;
@@ -161,21 +172,27 @@ export class AuthService {
     let newToken: string = oldToken;
     this.isRenewing = true;
     this.getNewToken()
-      .pipe(take(1))
-      .subscribe((response) => {
-        newToken = response;
-        const decodedNewToken = this.jwtHelper.decodeToken(newToken);
-        if (oldToken === newToken) {
-          this.log.warn('- Token renewal is disabled');
-          this.tokenRenewal = false;
-        } else {
-          this._token = newToken;
-          sessionStorage.setItem('token', newToken);
-          this.ttl =
-            Math.round(((decodedNewToken.exp - decodedNewToken.iat) / 60 / 60) * 100) / 100;
-          this.renewAfter = decodedNewToken.iat + (this.ttl * 60 * 60) / 2;
-        }
-        this.isRenewing = false;
+      .pipe(
+        take(1),
+        finalize(() => (this.isRenewing = false)),
+      )
+      .subscribe({
+        next: (response) => {
+          newToken = response;
+          const decodedNewToken = this.jwtHelper.decodeToken(newToken);
+          if (oldToken === newToken) {
+            this.log.warn('- Token renewal is disabled');
+            this.tokenRenewal = false;
+          } else {
+            this._token = newToken;
+            sessionStorage.setItem('token', newToken);
+            this.ttl =
+              Math.round(((decodedNewToken.exp - decodedNewToken.iat) / 60 / 60) * 100) / 100;
+            this.renewAfter = decodedNewToken.iat + (this.ttl * 60 * 60) / 2;
+          }
+        },
+        error: (error: HttpErrorResponse) =>
+          this.log.warn('renewToken: Renewal failed, status', error.status),
       });
   }
 

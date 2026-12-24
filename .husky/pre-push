@@ -18,41 +18,5 @@ if ! $NEEDS_CHECK; then
     exit 0
 fi
 
-echo "[pre-push] pushing to a gated branch ($GATE_BRANCHES) — running full CI-equivalent checks"
-
-echo "[pre-push] format check"
-npm run format:check
-if [ $? -ne 0 ]; then
-    echo "[pre-push] formatting FAILED — run 'npm run format' and commit the result, then push again" >&2
-    exit 1
-fi
-
-echo "[pre-push] lint"
-npm run lint
-if [ $? -ne 0 ]; then
-    echo "[pre-push] lint FAILED — aborting push" >&2
-    exit 1
-fi
-
-echo "[pre-push] type check"
-npx tsc --noEmit
-if [ $? -ne 0 ]; then
-    echo "[pre-push] type check FAILED — aborting push" >&2
-    exit 1
-fi
-
-echo "[pre-push] tests"
-npm run test:coverage -- --watchAll=false
-if [ $? -ne 0 ]; then
-    echo "[pre-push] tests FAILED — aborting push" >&2
-    exit 1
-fi
-
-echo "[pre-push] visual regression (e2e)"
-npm run test:e2e
-if [ $? -ne 0 ]; then
-    echo "[pre-push] visual regression FAILED — review the diff (npx playwright show-report), then either fix the regression or, if the change is intentional, run 'npm run test:e2e -- --update-snapshots', review the new baseline, and commit it before pushing again" >&2
-    exit 1
-fi
-
-echo "[pre-push] all checks passed"
+echo "[pre-push] pushing to a gated branch ($GATE_BRANCHES)"
+bash scripts/gate.sh

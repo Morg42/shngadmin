@@ -1,5 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { MessageService } from 'primeng/api';
+import { AutoComplete } from 'primeng/autocomplete';
 import { of, Subject, throwError } from 'rxjs';
 import {
   createMockAttributeCatalogService,
@@ -37,6 +39,7 @@ describe('EditItemDialogComponent', () => {
           useValue: createMockAttributeCatalogService({
             type: { type: 'str', valid_list: ['bool', 'num', 'str'], source: 'core' },
             cache: { type: 'bool', source: 'core' },
+            name: { type: 'str', source: 'core' },
           }),
         },
         MessageService,
@@ -130,6 +133,37 @@ describe('EditItemDialogComponent', () => {
     expect(component.editItemAttributes()).toEqual([]);
   });
 
+  it('a new row saves the off state of the toggle as false', () => {
+    openWith({ path: 'a', type: 'num' }, { type: 'num' });
+    component.addEditAttributeRow();
+
+    component.setAttributeKey(component.editItemAttributes()[0], 'cache');
+    component.submitEditItem();
+
+    expect(mockItemsApi.editItem).toHaveBeenCalledWith('a', { type: 'num', cache: false });
+  });
+
+  it('choosing a name in the name input sets the value', () => {
+    openWith({ path: 'a', type: 'num' }, { type: 'num' });
+    component.addEditAttributeRow();
+    fixture.detectChanges();
+
+    fixture.debugElement
+      .query(By.directive(AutoComplete))
+      .triggerEventHandler('ngModelChange', 'cache');
+
+    expect(component.editItemAttributes()).toEqual([{ key: 'cache', value: false }]);
+  });
+
+  it('an empty value of a bool attribute is loaded as false', () => {
+    openWith({ path: 'a', type: 'num' }, { type: 'num', cache: '', eval: '' });
+
+    expect(component.editItemAttributes()).toEqual([
+      { key: 'cache', value: false },
+      { key: 'eval', value: '' },
+    ]);
+  });
+
   it('searchAttributeNames excludes name/type (dedicated fields) and keys already used in another row', () => {
     fixture.componentRef.setInput('itemDetails', { path: 'a', type: 'num' } as ItemDetails);
     const usedRow = { key: 'cache', value: '' };
@@ -140,6 +174,7 @@ describe('EditItemDialogComponent', () => {
 
     expect(component.filteredAttributeNames).not.toContain('type');
     expect(component.filteredAttributeNames).not.toContain('cache');
+    expect(component.filteredAttributeNames).not.toContain('name');
   });
 
   // ---------------------------------------------------------------------
@@ -162,6 +197,35 @@ describe('EditItemDialogComponent', () => {
     expect(mockItemsApi.editItem).toHaveBeenCalledWith('a', { type: 'str', eval: '1' });
     expect(component.visible()).toBe(false);
     expect(savedSpy).toHaveBeenCalledWith('a');
+  });
+
+  it('submitEditItem() keeps the name attribute of the item', () => {
+    const config = { type: 'num', name: 'Kitchen', eval: '1' };
+    openWith({ path: 'a', type: 'num' }, config);
+
+    component.submitEditItem();
+
+    expect(mockItemsApi.editItem).toHaveBeenCalledWith('a', config);
+  });
+
+  it('the display name field shows, changes and removes the name attribute', async () => {
+    openWith({ path: 'a', type: 'num' }, { type: 'num', name: 'Kitchen' });
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(component.editItemAttributes()).toEqual([]);
+
+    const field = document.querySelector<HTMLInputElement>('td > input[type="text"]')!;
+    expect(field.value).toBe('Kitchen');
+
+    for (const [text, config] of [
+      ['Bath', { type: 'num', name: 'Bath' }],
+      ['', { type: 'num' }],
+    ] as const) {
+      field.value = text;
+      field.dispatchEvent(new Event('input'));
+      component.submitEditItem();
+      expect(mockItemsApi.editItem).toHaveBeenLastCalledWith('a', config);
+    }
   });
 
   it('submitEditItem() shows the busy message when another item operation is still running', () => {

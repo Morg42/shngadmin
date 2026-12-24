@@ -35,6 +35,7 @@ describe('CreateItemDialogComponent', () => {
           useValue: createMockAttributeCatalogService({
             type: { type: 'str', valid_list: ['bool', 'num', 'str'], source: 'core' },
             cache: { type: 'bool', source: 'core' },
+            name: { type: 'str', source: 'core' },
           }),
         },
         MessageService,
@@ -94,6 +95,17 @@ describe('CreateItemDialogComponent', () => {
     component.open();
 
     expect(mockFilesApi.getfileList).toHaveBeenCalledTimes(1);
+  });
+
+  it('a new row saves the off state of the toggle as false', () => {
+    component.open();
+    component.newItemName = 'a';
+    component.addAttributeRow();
+
+    component.setAttributeKey(component.newItemAttributes[0], 'cache');
+    component.submitNewItem();
+
+    expect(mockItemsApi.createItem.mock.calls[0][1]).toEqual({ type: 'str', cache: false });
   });
 
   // ---------------------------------------------------------------------
@@ -213,6 +225,17 @@ describe('CreateItemDialogComponent', () => {
       undefined,
       false,
     );
+  });
+
+  it('submitNewItem() saves the display name as the name attribute, open() clears it', () => {
+    component.newItemName = 'mynewitem';
+    component.newItemDisplayName = 'Kitchen';
+
+    component.submitNewItem();
+    expect(mockItemsApi.createItem.mock.calls[0][1]).toEqual({ type: 'str', name: 'Kitchen' });
+
+    component.open();
+    expect(component.newItemDisplayName).toBe('');
   });
 
   it('submitNewItem() passes non-string attribute values (array/object/boolean) through as-is', () => {

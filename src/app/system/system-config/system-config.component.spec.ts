@@ -4,7 +4,8 @@ import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import { of } from 'rxjs';
+import { MessageService } from 'primeng/api';
+import { Observable, of } from 'rxjs';
 import fixtureData from '../../../testing/fixtures/api/config/default.json';
 import {
   createMockAppConfigService,
@@ -13,7 +14,7 @@ import {
 } from '../../../testing/test-helpers';
 import { AppConfigService } from '../../common/services/app-config.service';
 import { AuthService } from '../../common/services/auth.service';
-import { ConfigApiService } from '../../common/services/config-api.service';
+import { ConfigApiService, SaveResult } from '../../common/services/config-api.service';
 import { ServerApiService } from '../../common/services/server-api.service';
 import { ServicesApiService } from '../../common/services/services-api.service';
 import { SharedService } from '../../common/services/shared.service';
@@ -27,7 +28,7 @@ describe('SystemConfigComponent', () => {
 
   const mockConfigApi = {
     getConfig: () => of(fixtureData),
-    saveConfig: () => of(true),
+    saveConfig: (_data: unknown): Observable<SaveResult> => of({ saved: true }),
     checkConfigEtc: () =>
       of({
         result: 'ok',
@@ -70,6 +71,7 @@ describe('SystemConfigComponent', () => {
         provideRouter([]),
         provideHttpClient(),
         provideHttpClientTesting(),
+        MessageService,
         { provide: ConfigApiService, useValue: mockConfigApi },
         { provide: ServerApiService, useValue: mockServerApi },
         { provide: ServicesApiService, useValue: mockServicesApi },
@@ -228,6 +230,39 @@ describe('SystemConfigComponent', () => {
       param('deprecated_warnings').value = true;
       component.saveSettings();
       expect(mockServerApi.getServerinfo).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('saveSettings: failed save', () => {
+    const save = () => {
+      component.common_parameters().find((p) => p.name === 'tz')!.value = 'Europe/Vienna';
+      component.check_values();
+      component.saveSettings();
+    };
+
+    it.each([
+      ['the reason of the server', 'duplicate key', 'duplicate key'],
+      ['a pointer to the log without a reason', undefined, 'SYSTEM.SAVE_FAILED_NO_REASON'],
+    ])('shows an error with %s and keeps the changes', (_case, reason, detail) => {
+      const add = jest.spyOn(TestBed.inject(MessageService), 'add');
+      const saveConfig = jest
+        .spyOn(mockConfigApi, 'saveConfig')
+        .mockReturnValue(of({ saved: false, reason }));
+
+      save();
+
+      expect(add).toHaveBeenCalledWith(
+        expect.objectContaining({ severity: 'error', summary: 'SYSTEM.SAVE_FAILED', detail }),
+      );
+      expect(component.data_changed()).toBe(true);
+      expect(component.restart_core_button()).toBe(false);
+      saveConfig.mockRestore();
+    });
+
+    it('shows no error after a successful save', () => {
+      const add = jest.spyOn(TestBed.inject(MessageService), 'add');
+      save();
+      expect(add).not.toHaveBeenCalled();
     });
   });
 

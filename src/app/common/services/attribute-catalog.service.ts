@@ -5,6 +5,7 @@ import { SelectItem } from 'primeng/api';
 import { forkJoin } from 'rxjs';
 import { ItemAttributeInfo } from '../models/item-attribute-info';
 import { PlugininfoType } from '../models/plugin-info';
+import { InputKind, resolveInputKind } from '../utils/input-type.utils';
 import { ItemsApiService } from './items-api.service';
 import { PluginsApiService } from './plugins-api.service';
 
@@ -69,16 +70,16 @@ export class AttributeCatalogService {
     return validList.map((t) => ({ label: t, value: t }));
   });
 
-  /** name/type have their own dedicated dialog fields, so they're excluded from
-   *  the free-text attribute autocomplete suggestions. */
+  /** Attributes with their own field in the create and edit dialogs ("name" is the
+   *  display name), so they are excluded from the attribute rows and suggestions.
+   *  A dialog has to save them itself, see itemConfig(). */
   static readonly ATTRIBUTES_WITH_DEDICATED_FIELDS = ['name', 'type'];
 
   /** Combines the core attribute catalog (items/attributes) with every loaded
    *  plugin's item attributes (plugins/info) into one lookup, keyed by name.
-   *  name/type are excluded from the plugin merge — they have dedicated dialog
-   *  fields and "type" specifically must keep core's valid_list (the item-type
-   *  enum), not get clobbered by an unrelated plugin attribute that happens to
-   *  share the name "type". On any other name collision the later entry wins —
+   *  name/type are excluded from the plugin merge: type must keep core's valid_list
+   *  (the item-type enum), not get clobbered by an unrelated plugin attribute that
+   *  happens to share the name. On any other name collision the later entry wins —
    *  cosmetic only, doesn't change which attribute names are offered, just
    *  whose type/description is shown. */
   loadAttributeCatalog() {
@@ -134,6 +135,16 @@ export class AttributeCatalogService {
    *  (e.g. a still-unknown plugin attribute). */
   attributeType(key: string): string {
     return this.attributeCatalog()[key]?.type ?? '';
+  }
+
+  /** Control the attribute-value-input renders for the attribute; a bool is a
+   *  toggle, because "not set" means that the row is deleted. */
+  attributeInputKind(key: string): InputKind {
+    return resolveInputKind(
+      this.attributeType(key),
+      (this.attributeValidList(key)?.length ?? 0) > 0,
+      'toggle',
+    );
   }
 
   attributeValidList(key: string): string[] | undefined {

@@ -51,6 +51,13 @@ describe('AuthService (no token)', () => {
     expect(service.loggedIn$.getValue()).toBe(false);
   });
 
+  it('endWebifSession() asks the server to remove the session cookie', () => {
+    service.endWebifSession();
+    const request = TestBed.inject(HttpTestingController).expectOne('/api/authenticate/session');
+    expect(request.request.method).toBe('DELETE');
+    request.flush({ result: 'ok' });
+  });
+
   it('isLoggedIn() returns false when no token present', () => {
     expect(service.isLoggedIn()).toBe(false);
   });
@@ -155,6 +162,19 @@ describe('AuthService (token in sessionStorage)', () => {
 
     expect(result).toBe(true);
     http.expectNone('/api/authenticate/user');
+  });
+
+  it('renewToken() can renew again after a failed renewal', () => {
+    const http = TestBed.inject(HttpTestingController);
+
+    service.renewToken();
+    http
+      .expectOne('/api/authenticate/renew')
+      .flush({}, { status: 503, statusText: 'Service Unavailable' });
+    expect(service.getToken()).toBe(VALID_JWT);
+
+    service.renewToken();
+    http.expectOne('/api/authenticate/renew').flush({ token: VALID_JWT });
   });
 });
 

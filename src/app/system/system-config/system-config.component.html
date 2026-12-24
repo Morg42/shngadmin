@@ -75,7 +75,7 @@
                             ></p-message>
                           }
                         </div>
-                      } @else if (dialog_readonly === false && col.field === 'value') {
+                      } @else if (col.field === 'value') {
                         <app-dynamic-field [row]="rowData" [col]="col" (changed)="check_values()"></app-dynamic-field>
                       } @else {
                         <div [innerHTML]="rowData[col.field]"></div>
@@ -117,7 +117,7 @@
                 <tr>
                   @for (col of columns; track col.field) {
                     <td>
-                      @if (dialog_readonly === false && col.field === 'value') {
+                      @if (col.field === 'value') {
                         <app-dynamic-field
                           [row]="rowData"
                           [col]="col"
@@ -148,7 +148,7 @@
                         }
                       }
 
-                      @if (dialog_readonly === true || col.field !== 'value') {
+                      @if (col.field !== 'value') {
                         <div [innerHTML]="rowData[col.field]"></div>
                       }
                     </td>
@@ -188,7 +188,7 @@
                 <tr>
                   @for (col of columns; track col.field) {
                     <td>
-                      @if (dialog_readonly === false && col.field === 'value') {
+                      @if (col.field === 'value') {
                         <app-dynamic-field
                           [row]="rowData"
                           [col]="col"
@@ -218,7 +218,7 @@
                         }
                       }
 
-                      @if (dialog_readonly === true || col.field !== 'value') {
+                      @if (col.field !== 'value') {
                         <div [innerHTML]="rowData[col.field]"></div>
                       }
                     </td>
@@ -258,11 +258,11 @@
                 <tr>
                   @for (col of columns; track col.field) {
                     <td>
-                      @if (dialog_readonly === false && col.field === 'value') {
+                      @if (col.field === 'value') {
                         <app-dynamic-field [row]="rowData" [col]="col" (changed)="check_values()"></app-dynamic-field>
                       }
 
-                      @if (dialog_readonly === true || col.field !== 'value') {
+                      @if (col.field !== 'value') {
                         <div [innerHTML]="rowData[col.field]"></div>
                       }
                     </td>
@@ -302,11 +302,11 @@
                 <tr>
                   @for (col of columns; track col.field) {
                     <td>
-                      @if (dialog_readonly === false && col.field === 'value') {
+                      @if (col.field === 'value') {
                         <app-dynamic-field [row]="rowData" [col]="col" (changed)="check_values()"></app-dynamic-field>
                       }
 
-                      @if (dialog_readonly === true || col.field !== 'value') {
+                      @if (col.field !== 'value') {
                         <div [innerHTML]="rowData[col.field]"></div>
                       }
                     </td>
@@ -320,10 +320,10 @@
     </p-tabs>
   </div>
   <div class="body-footer" [class.restart-needed]="restart_core_button()">
-    @if (dialog_readonly === false && restart_core_button()) {
+    @if (restart_core_button()) {
       <a class="shng-text-sm">{{ 'RESTART FOR CHANGES' | translate }}</a>
     }
-    @if (dialog_readonly === false && !restart_core_button()) {
+    @if (!restart_core_button()) {
       <a class="shng-text-sm">&nbsp;</a>
     }
     <br />

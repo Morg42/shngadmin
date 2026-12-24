@@ -12,6 +12,7 @@ import {
   AttributeCatalogService,
   AttributeGroup,
 } from '../app/common/services/attribute-catalog.service';
+import { resolveInputKind } from '../app/common/utils/input-type.utils';
 
 // ---------------------------------------------------------------------------
 // Translate helpers
@@ -96,6 +97,7 @@ export function createMockAuthService() {
     loginRequired: () => true,
     loggedIn$: new BehaviorSubject<boolean>(false),
     logout: () => {},
+    endWebifSession: () => {},
     login: (_creds: unknown) => of(false),
     ensureLoggedIn: () => of(true),
     getToken: () => null,
@@ -172,6 +174,8 @@ export function createMockAttributeCatalogService(
     loadAttributeCatalog: jest.fn(),
     attributeDescription: jest.fn().mockReturnValue(''),
     attributeType: jest.fn().mockReturnValue(''),
+    attributeInputKind: (key: string) =>
+      resolveInputKind(catalog[key]?.type, !!catalog[key]?.valid_list?.length, 'toggle'),
     attributeValidList: jest.fn().mockReturnValue(undefined),
     attributeValidMin: jest.fn().mockReturnValue(undefined),
     attributeValidMax: jest.fn().mockReturnValue(undefined),

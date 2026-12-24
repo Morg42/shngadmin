@@ -1446,3 +1446,11 @@ a.text-shng:hover {
 .shng-properties a {
   color: var(--shng-blue);
 }
+
+/* multi-line server messages in a toast keep their line breaks and scroll */
+.shng-toast-reason .p-toast-detail {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 40vh;
+  overflow-y: auto;
+}

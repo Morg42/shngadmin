@@ -281,6 +281,7 @@ export class TopNavigationComponent implements OnInit {
     if (this.loggedIn() && this.loginRequired()) {
       this.router.navigate(['/login']);
       this.authService.logout();
+      this.authService.endWebifSession();
     }
   }
 

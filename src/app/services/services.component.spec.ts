@@ -405,6 +405,30 @@ describe('ServicesComponent', () => {
       expect(button('pull_all')!.disabled).toBe(true);
     });
 
+    it('locks the pull buttons and shows a spinner while the status is checked again', () => {
+      mockServerApi.getPullStatus.mockReturnValueOnce(
+        of(pullStatus(pullCheck('core', 'behind', 2), pullCheck('plugins', 'behind', 3))),
+      );
+      recreateWithPullAvailable(true, true);
+      const pullButtons = ['pull_core', 'pull_plugins', 'pull_all'];
+      const disabled = () => pullButtons.map((id) => button(id)!.disabled);
+      const spinners = () => fixture.nativeElement.querySelectorAll('.pull-status .pi-spinner');
+      expect(disabled()).toEqual([false, false, false]);
+      expect(spinners()).toHaveLength(0);
+
+      const recheck = new Subject<unknown>();
+      mockServerApi.getPullStatus.mockReturnValueOnce(recheck);
+      button('pull_refresh')!.click();
+      fixture.detectChanges();
+      expect(disabled()).toEqual([true, true, true]);
+      expect(spinners()).toHaveLength(2);
+
+      recheck.next(pullStatus(pullCheck('core', 'behind', 2), pullCheck('plugins', 'behind', 3)));
+      fixture.detectChanges();
+      expect(disabled()).toEqual([false, false, false]);
+      expect(spinners()).toHaveLength(0);
+    });
+
     it('enables pull all if both checkouts can be pulled', () => {
       recreateWithPullAvailable(true, true);
       expect(button('pull_all')!.disabled).toBe(false);
@@ -655,12 +679,12 @@ describe('ServicesComponent', () => {
       expect(component.pullStatusPending()).toBe(false);
     });
 
-    it('keeps the buttons usable while the status is still being fetched', () => {
+    it('locks the buttons while the status is fetched for the first time', () => {
       recreateWithPullAvailable(true, true, new Subject<unknown>());
       expect(component.pullStatusPending()).toBe(true);
-      expect(button('pull_core')!.disabled).toBe(false);
-      expect(button('pull_plugins')!.disabled).toBe(false);
-      expect(button('pull_all')!.disabled).toBe(false);
+      expect(button('pull_core')!.disabled).toBe(true);
+      expect(button('pull_plugins')!.disabled).toBe(true);
+      expect(button('pull_all')!.disabled).toBe(true);
     });
 
     it('keeps the buttons usable if the status request failed', () => {

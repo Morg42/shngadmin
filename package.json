@@ -1,6 +1,6 @@
 {
   "name": "shngadmin",
-  "version": "2026.12.1",
+  "version": "2026.12.2",
   "scripts": {
     "ng": "ng",
     "prestart": "node scripts/generate-version.js",

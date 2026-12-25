@@ -553,11 +553,11 @@ export class ServicesComponent implements OnInit {
 
   /**
    * True if the pull button for the target makes sense. Only a known state disables it: a
-   * checkout that is up to date, or one that cannot be fast-forwarded. While the state is
-   * unknown (still fetching, fetch failed) the button stays usable.
+   * checkout that is up to date, or one that cannot be fast-forwarded. If the state is unknown
+   * (fetch failed) the button stays usable. While a pull or a status check runs, all are disabled.
    */
   canPull(target: PullTarget): boolean {
-    if (this.pullRunning()) {
+    if (this.pullRunning() || this.pullStatusPending()) {
       return false;
     }
     const repos = target === 'all' ? this.pullRepoNames : [target];

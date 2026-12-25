@@ -94,10 +94,11 @@
                                             state === 'ahead' ? pullChecks()[repo]?.ahead : pullChecks()[repo]?.behind,
                                         }
                                 }}</strong>
-                              } @else if (pullStatusPending()) {
-                                <i class="pi pi-spin pi-spinner"></i>
-                              } @else {
+                              } @else if (!pullStatusPending()) {
                                 <strong>{{ 'SERVICES.PULL_STATE.unknown' | translate }}</strong>
+                              }
+                              @if (pullStatusPending()) {
+                                <i class="pi pi-spin pi-spinner"></i>
                               }
                             </div>
                           }

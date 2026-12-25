@@ -991,7 +991,7 @@ The `secure: false` setting disables TLS certificate verification (necessary for
 npm run build:prod
 ```
 
-Output goes to `dist/static/` — a set of static files that SHNG's built-in web server serves directly. `build:prod` also stamps the build with a version string (`scripts/generate-version.js`, combining `package.json`'s version with the current git commit and branch) and copies `3rdpartylicenses.txt` into `src/assets/` so the Ressource/Urheberrechtshinweise tab on the System page can display it.
+Output goes to `dist/static/` — a set of static files that SHNG's built-in web server serves directly. `build:prod` also stamps the build with a version string (`scripts/generate-version.js`, combining `package.json`'s version with the number of commits since it was set, the current git commit and branch) and copies `3rdpartylicenses.txt` into `src/assets/` so the Ressource/Urheberrechtshinweise tab on the System page can display it.
 
 ### Code formatting
 

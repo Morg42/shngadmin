@@ -7,6 +7,15 @@ describe('formatVersionDetail', () => {
     );
   });
 
+  it('shows the commits since a calendar version, none for the deployed version', () => {
+    expect(formatVersionDetail('2026.12.1', '12', '9d0d853', 'work')).toBe(
+      'v2026.12.1+12.9d0d853.work',
+    );
+    expect(formatVersionDetail('2026.12.1', '', '9d0d853', 'develop')).toBe(
+      'v2026.12.1+9d0d853.develop',
+    );
+  });
+
   it('replaces characters that are not allowed in build metadata', () => {
     expect(formatVersionDetail('2.0.0', 'b3045c4', 'feature/semver_x')).toBe(
       'v2.0.0+b3045c4.feature-semver-x',

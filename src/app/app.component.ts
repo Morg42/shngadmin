@@ -30,7 +30,7 @@ import { UserPreferencesService } from './common/services/user-preferences.servi
 import { formatVersionDetail } from './common/utils/version.utils';
 import { TopNavigationComponent } from './top-navigation/top-navigation.component';
 // git-version.auto.ts is generated at build time by scripts/generate-version.js
-import { APP_VERSION, GIT_BRANCH, GIT_COMMIT, GIT_REF } from './git-version.auto';
+import { APP_VERSION, GIT_BRANCH, GIT_COMMIT, GIT_DISTANCE, GIT_REF } from './git-version.auto';
 
 // Allow ngx-translate to find translation files on other path than /assets/i18n/...
 export function HttpLoaderFactory(http: HttpClient) {
@@ -43,10 +43,15 @@ export const APP_NAME = 'shngAdmin';
 export { APP_VERSION };
 
 // Detailed version string matching the format SmartHomeNG core uses:
-//   v{semver}+{short-hash}.{branch}  ({ref})
+//   v{version}+[{commits since version}.]{short-hash}.{branch}  ({ref})
 // Populated from git-version.auto.ts which is regenerated on every build
 // via the prebuild/prestart npm hooks.
-export const APP_VERSION_DETAIL = formatVersionDetail(APP_VERSION, GIT_COMMIT, GIT_BRANCH);
+export const APP_VERSION_DETAIL = formatVersionDetail(
+  APP_VERSION,
+  GIT_DISTANCE,
+  GIT_COMMIT,
+  GIT_BRANCH,
+);
 export const APP_VERSION_REF = `(${GIT_REF})`;
 
 @Component({

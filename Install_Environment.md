@@ -98,7 +98,8 @@ may need a matching major bump too).
 **@ngx-translate/core** + **@ngx-translate/http-loader** compatibility table found at
 https://github.com/ngx-translate/core#installation
 
-Update **version** in ``.\package.json`` (the ``version``/``internalVersion`` fields) — there is
-nothing to update by hand in ``app.component.ts`` or anywhere else; ``scripts/generate-version.js``
-regenerates the app's displayed version string from ``package.json`` plus the current git commit and
+The **version** in ``package.json`` is a calendar version ``YYYY.M.N`` (N = number of the deployment to
+SmartHomeNG in that month), independent of the SmartHomeNG version. The deployment sets it after all checks
+have passed — there is nothing to update by hand; ``scripts/generate-version.js``
+regenerates the app's displayed version string from ``package.json`` plus the commits since then, the current git commit and
 branch automatically on every build/serve.

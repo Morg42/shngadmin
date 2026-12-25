@@ -476,7 +476,7 @@
 | `dashboard/dashboard.routes.ts` | `DASHBOARD_ROUTES` |  |
 | `dev/dev.routes.ts` | `DEV_ROUTES` |  |
 | `dev/style-guide/style-guide.component.ts` | `StyleGuideComponent` | Reference page for every PrimeNG button severity/variant/state combination this app uses, rendered as real ... |
-| `git-version.auto.ts` | `APP_VERSION`, `GIT_COMMIT`, `GIT_BRANCH`, `GIT_REF` |  |
+| `git-version.auto.ts` | `APP_VERSION`, `GIT_DISTANCE`, `GIT_COMMIT`, `GIT_BRANCH`, `GIT_REF` |  |
 | `items/attribute-browser/attribute-browser.component.ts` | `AttributeBrowserComponent` | Extracted from ItemTreeComponent — the same dialog is embedded by both the create-item and edit-item dialog... |
 | `items/attribute-value-input/attribute-value-input.component.ts` | `AttributeValueInputComponent` | Type-aware input control for an item attribute's value — driven by the attribute catalog's declared type (G... |
 | `items/item-configuration/item-configuration.component.ts` | `ItemConfigurationComponent` |  |

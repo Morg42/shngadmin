@@ -64,12 +64,12 @@ export interface CacheEntryType {
 
 const SERVICE_ICONS: Partial<Record<string, string>> = {
   knx: 'knxd.svg',
-  onewire: 'pins_and_ribbon.svg',
+  onewire: 'onewire.svg',
   mqtt: 'mqtt_logo.png',
   node_red: 'node-red.png',
-  otbr: 'plugin_gateway.svg',
-  ebus: 'plugin_interface.svg',
-  zigbee2mqtt: 'plugin_protocol.svg',
+  otbr: 'otbr.svg',
+  ebus: 'ebus.svg',
+  zigbee2mqtt: 'zigbee2mqtt.png',
 };
 
 @Component({
